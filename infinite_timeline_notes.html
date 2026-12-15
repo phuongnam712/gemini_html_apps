@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChronoSage — Infinite Timeline Notes</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#F2F4F1',
+            canvasAlt: '#E7EBE6',
+            slateBlue: '#5B7C99',
+            slateBlueHover: '#4A6882',
+            terracotta: '#C85A53',
+            terracottaDark: '#A84640',
+            sageCard: '#DCE8DC',
+            sageCardHover: '#D3E2D4',
+            sageBorder: '#A3BFA5',
+            sageText: '#2A382B',
+            sageMuted: '#536855',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Low-saturation, calm base styling */
+    :root {
+      --bg-canvas: #F2F4F1;
+      --grid-dot: #D5DBD3;
+      --timeline-blue: #5B7C99;
+      --node-red: #C85A53;
+      --node-halo: rgba(200, 90, 83, 0.22);
+      --card-bg: #DCE8DC;
+      --card-bg-focus: #E4EFE4;
+      --card-border: #A3BFA5;
+      --card-text: #2A382B;
+      --card-muted: #566B58;
+      --toolbar-bg: rgba(242, 244, 241, 0.88);
+      --toolbar-border: #CFD6CD;
+    }
+
+    body.dark-calm {
+      --bg-canvas: #1E2220;
+      --grid-dot: #2B312E;
+      --timeline-blue: #6A89A7;
+      --node-red: #C85A53;
+      --node-halo: rgba(200, 90, 83, 0.28);
+      --card-bg: #273529;
+      --card-bg-focus: #2D3D2F;
+      --card-border: #48634B;
+      --card-text: #D7E3D8;
+      --card-muted: #93A895;
+      --toolbar-bg: rgba(30, 34, 32, 0.88);
+      --toolbar-border: #363E39;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--card-text);
+      font-family: 'Inter', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      user-select: none;
+    }
+
+    /* Subtle infinite dot pattern */
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(var(--grid-dot) 1.25px, transparent 1.25px);
+      background-size: 28px 28px;
+      touch-action: none;
+    }
+
+    #viewport.panning {
+      cursor: grabbing;
+    }
+
+    /* SVG Layer for infinite blue line, ticks, stems, and red nodes */
+    #timelineSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Interactive hit-strip along the blue timeline line */
+    #timelineHitArea {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 36px;
+      transform: translateY(-50%);
+      cursor: pointer;
+      z-index: 15;
+    }
+
+    /* Ghost preview dot + tooltip when hovering over the blue timeline */
+    #ghostIndicator {
+      position: absolute;
+      pointer-events: none;
+      z-index: 25;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    #ghostIndicator.visible {
+      opacity: 1;
+    }
+
+    .ghost-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background-color: var(--node-red);
+      border: 2.5px solid var(--bg-canvas);
+      box-shadow: 0 0 0 5px var(--node-halo);
+    }
+
+    .ghost-tooltip {
+      position: absolute;
+      top: -36px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: var(--timeline-blue);
+      color: #F6F8F7;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+      letter-spacing: 0.01em;
+    }
+
+    /* DOM Layer for Green Note Cards & Red Interactive Handles */
+    #nodesLayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Red Dot Node Handle */
+    .red-node-handle {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    .red-node-core {
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background-color: var(--node-red);
+      border: 2.5px solid var(--bg-canvas);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .red-node-handle:hover .red-node-core,
+    .red-node-handle.dragging .red-node-core,
+    .red-node-handle.active .red-node-core {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 6px var(--node-halo), 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Low-Saturation Sage Green Note Box */
+    .sage-note-card {
+      position: absolute;
+      width: 232px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--card-text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 14px rgba(34, 48, 36, 0.07);
+      pointer-events: auto;
+      user-select: text;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      z-index: 22;
+    }
+
+    .sage-note-card:hover {
+      box-shadow: 0 6px 18px rgba(34, 48, 36, 0.11);
+    }
+
+    .sage-note-card:focus-within,
+    .sage-note-card.active {
+      background-color: var(--card-bg-focus);
+      border-color: var(--timeline-blue);
+      box-shadow: 0 8px 24px rgba(34, 48, 36, 0.14);
+      z-index: 35;
+    }
+
+    /* Stem drag handle bar at top/bottom edge of card */
+    .card-drag-bar {
+      cursor: ns-resize;
+      user-select: none;
+    }
+
+    .note-date-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--card-muted);
+      width: 100%;
+      padding: 0;
+    }
+
+    .note-date-input:focus {
+      color: var(--card-text);
+    }
+
+    .note-body-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      width: 100%;
+      resize: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--card-text);
+      margin-top: 4px;
+      padding: 0;
+      overflow: hidden;
+      min-height: 40px;
+    }
+
+    .note-body-input::placeholder {
+      color: var(--card-muted);
+      opacity: 0.75;
+    }
+
+    /* Floating unobtrusive toolbar */
+    .floating-bar {
+      background-color: var(--toolbar-bg);
+      border: 1px solid var(--toolbar-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Custom subtle scrollbar for modal/help if needed */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(91, 124, 153, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Infinite Timeline Viewport -->
+  <div id="viewport" aria-label="Infinite Timeline Canvas">
+    
+    <!-- SVG Layer: Blue Timeline Line, Dynamic Scale Ticks, Connecting Stems -->
+    <svg id="timelineSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <!-- Invisible Hit Area directly over the Blue Timeline Line -->
+    <div id="timelineHitArea" title="Click anywhere on the blue timeline to add a node & note"></div>
+
+    <!-- Ghost Preview Indicator on Blue Line Hover -->
+    <div id="ghostIndicator">
+      <div class="ghost-tooltip" id="ghostTooltip">+ Add Note</div>
+      <div class="ghost-dot"></div>
+    </div>
+
+    <!-- Interactive Nodes & Green Text Cards Layer -->
+    <div id="nodesLayer"></div>
+  </div>
+
+  <!-- Top Minimal Floating Header & Controls -->
+  <header class="fixed top-3 left-3 right-3 z-40 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    
+    <!-- Brand & Quick Hint -->
+    <div class="floating-bar pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-2xl shadow-sm">
+      <span class="w-3 h-3 rounded-full bg-[#C85A53] ring-4 ring-[#5B7C99]/20 inline-block"></span>
+      <span class="font-semibold text-sm tracking-tight">ChronoSage</span>
+      <span class="hidden md:inline-block text-xs opacity-65 border-l border-current/20 pl-2.5">
+        Click the <strong class="text-[#5B7C99] font-medium">blue line</strong> to add a node • Drag canvas to pan • Scroll to zoom
+      </span>
+    </div>
+
+    <!-- Right Action Toolbar -->
+    <div class="floating-bar pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl shadow-sm text-xs font-medium">
+      <!-- Quick Add at Center -->
+      <button id="addCenterBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#5B7C99] hover:bg-[#4A6882] text-white transition cursor-pointer" title="Add a note at the center of your current view">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Add Node</span>
+      </button>
+
+      <!-- Scale / Unit Mode Toggle -->
+      <select id="scaleModeSelect" class="bg-transparent border border-current/15 rounded-xl px-2 py-1.5 text-xs outline-none cursor-pointer" title="Timeline unit scale">
+        <option value="calendar" class="text-slate-800">Calendar Dates</option>
+        <option value="numeric" class="text-slate-800">Infinite Units (0, 10, 20...)</option>
+      </select>
+
+      <div class="h-4 w-px bg-current/15 mx-0.5"></div>
+
+      <!-- Export JSON -->
+      <button id="exportBtn" class="px-2.5 py-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition cursor-pointer flex items-center gap-1" title="Export timeline notes as JSON">
+        <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span class="hidden sm:inline">Export</span>
+      </button>
+
+      <!-- Import JSON -->
+      <button id="importBtn" class="px-2.5 py-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition cursor-pointer flex items-center gap-1" title="Import timeline notes from JSON">
+        <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span class="hidden sm:inline">Import</span>
+      </button>
+      <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+
+      <!-- Soft Eye-Comfort Theme Toggle -->
+      <button id="themeToggleBtn" class="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition cursor-pointer" title="Toggle soft light / calm dark canvas">
+        <svg id="themeIcon" class="w-4 h-4 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom Floating Navigation & Zoom Controls -->
+  <footer class="fixed bottom-3 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
+    
+    <!-- Current Position & Node Counter Pill -->
+    <div class="floating-bar pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 rounded-2xl text-xs shadow-sm">
+      <span id="nodeCountLabel" class="font-medium">0 nodes</span>
+      <span class="opacity-30">•</span>
+      <span id="cursorCoordLabel" class="font-mono opacity-75">Origin</span>
+    </div>
+
+    <!-- Zoom & Center Controls -->
+    <div class="floating-bar pointer-events-auto flex items-center gap-1 p-1 rounded-2xl shadow-sm text-xs">
+      <button id="zoomOutBtn" class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-black/5 transition cursor-pointer font-semibold text-sm" title="Zoom Out (-)">−</button>
+      <span id="zoomLevelLabel" class="font-mono px-2 min-w-[54px] text-center opacity-85">100%</span>
+      <button id="zoomInBtn" class="w-8 h-8 flex items-center justify-center rounded-xl hover:bg-black/5 transition cursor-pointer font-semibold text-sm" title="Zoom In (+)">+</button>
+      <div class="h-4 w-px bg-current/15 mx-0.5"></div>
+      <button id="fitAllBtn" class="px-2.5 h-8 rounded-xl hover:bg-black/5 transition cursor-pointer font-medium" title="Fit all timeline nodes into view">Fit All</button>
+      <button id="resetViewBtn" class="px-2.5 h-8 rounded-xl hover:bg-black/5 transition cursor-pointer font-medium" title="Center timeline view">Center</button>
+    </div>
+  </footer>
+
+  <!-- Subtle Non-Blocking Toast Feedback -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-[#2A382B] text-[#DCE8DC] text-xs font-medium shadow-md opacity-0 pointer-events-none transition-opacity duration-200">
+    Saved
+  </div>
+
+  <script>
+    /**
+     * ChronoSage — Infinite Timeline Note-Taking App
+     * ---------------------------------------------
+     * Coordinate System:
+     * - World X (`t`): Continuous timeline position in days (or abstract units).
+     *   `t = 0` corresponds to Today (or Unit 0).
+     * - Screen X = centerX + (t - view.offsetX) * view.scale
+     * - Screen Y of the blue timeline line = centerY + view.offsetY
+     * - Each node stores:
+     *     id: string
+     *     t: number (timeline coordinate)
+     *     label: string (editable date/header label)
+     *     text: string (note body)
+     *     side: 1 (below line) | -1 (above line)
+     *     stemHeight: number (vertical distance in px from blue line to green box)
+     */
+
+    const STORAGE_KEY = 'chronosage_timeline_notes_v1';
+    const SETTINGS_KEY = 'chronosage_timeline_settings_v1';
+
+    // DOM Elements
+    const viewport = document.getElementById('viewport');
+    const timelineSvg = document.getElementById('timelineSvg');
+    const timelineHitArea = document.getElementById('timelineHitArea');
+    const ghostIndicator = document.getElementById('ghostIndicator');
+    const ghostTooltip = document.getElementById('ghostTooltip');
+    const nodesLayer = document.getElementById('nodesLayer');
+
+    const addCenterBtn = document.getElementById('addCenterBtn');
+    const scaleModeSelect = document.getElementById('scaleModeSelect');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFileInput = document.getElementById('importFileInput');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomLevelLabel = document.getElementById('zoomLevelLabel');
+    const fitAllBtn = document.getElementById('fitAllBtn');
+    const resetViewBtn = document.getElementById('resetViewBtn');
+    const nodeCountLabel = document.getElementById('nodeCountLabel');
+    const cursorCoordLabel = document.getElementById('cursorCoordLabel');
+    const toastEl = document.getElementById('toast');
+
+    // Base Epoch for Calendar Mode (Midnight local time today = t: 0)
+    const todayMidnight = new Date();
+    todayMidnight.setHours(0, 0, 0, 0);
+    const BASE_EPOCH_MS = todayMidnight.getTime();
+    const MS_PER_DAY = 86400000;
+
+    // Application State
+    let state = {
+      nodes: [],
+      view: {
+        offsetX: 0,      // World t at horizontal center of screen
+        offsetY: 0,      // Vertical pan offset in px from vertical center
+        scale: 32,       // Pixels per 1 day (or 1 unit)
+      },
+      scaleMode: 'calendar', // 'calendar' | 'numeric'
+      darkCalm: false,
+      activeNodeId: null,
+    };
+
+    // Interaction State
+    let isPanning = false;
+    let panStart = { x: 0, y: 0, offsetX: 0, offsetY: 0 };
+    let draggingNode = null; // { id, mode: 'horizontal' | 'vertical', startX, startY, origT, origStem, side }
+    let pinchState = null;
+    let toastTimer = null;
+
+    // Show subtle floating message
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('opacity-0');
+      }, 1800);
+    }
+
+    // Format a timeline coordinate `t` into a clean human-readable label
+    function formatTimelineCoord(t, includeTime = false) {
+      if (state.scaleMode === 'numeric') {
+        const rounded = Math.abs(t) < 0.005 ? 0 : Number(t.toFixed(2));
+        return `Unit ${rounded}`;
+      }
+      const date = new Date(BASE_EPOCH_MS + t * MS_PER_DAY);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const baseStr = `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+      if (includeTime && state.view.scale > 180) {
+        const hrs = String(date.getHours()).padStart(2, '0');
+        const mins = String(date.getMinutes()).padStart(2, '0');
+        return `${baseStr} · ${hrs}:${mins}`;
+      }
+      return baseStr;
+    }
+
+    // Coordinate conversions
+    function worldToScreenX(t) {
+      return window.innerWidth / 2 + (t - state.view.offsetX) * state.view.scale;
+    }
+
+    function screenToWorldX(screenX) {
+      return state.view.offsetX + (screenX - window.innerWidth / 2) / state.view.scale;
+    }
+
+    function getTimelineY() {
+      return window.innerHeight / 2 + state.view.offsetY;
+    }
+
+    // Persistence
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.nodes));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          scaleMode: state.scaleMode,
+          darkCalm: state.darkCalm,
+        }));
+      } catch (err) {
+        console.warn('Storage save skipped:', err);
+      }
+      updateStats();
+    }
+
+    function loadState() {
+      try {
+        const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+        if (savedSettings) {
+          state.scaleMode = savedSettings.scaleMode || 'calendar';
+          state.darkCalm = Boolean(savedSettings.darkCalm);
+          scaleModeSelect.value = state.scaleMode;
+          applyTheme();
+        }
+
+        const savedNodes = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (Array.isArray(savedNodes) && savedNodes.length > 0) {
+          state.nodes = savedNodes;
+          return;
+        }
+      } catch (err) {
+        console.warn('Storage load fallback:', err);
+      }
+
+      // Seed welcoming sample notes on first launch so user sees the visual design immediately
+      state.nodes = [
+        {
+          id: 'seed-1',
+          t: -4,
+          label: formatTimelineCoord(-4),
+          text: 'Project kickoff & initial sketches along the infinite timeline.',
+          side: -1,
+          stemHeight: 62
+        },
+        {
+          id: 'seed-2',
+          t: 0,
+          label: formatTimelineCoord(0),
+          text: 'Today — Click anywhere on the blue line to drop a red dot node and type a note.',
+          side: 1,
+          stemHeight: 62
+        },
+        {
+          id: 'seed-3',
+          t: 4.5,
+          label: formatTimelineCoord(4.5),
+          text: 'Drag any red dot left/right to shift time, or drag the green card edge to adjust stem height.',
+          side: -1,
+          stemHeight: 62
+        }
+      ];
+      saveState();
+    }
+
+    function applyTheme() {
+      if (state.darkCalm) {
+        document.body.classList.add('dark-calm');
+        themeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />`;
+      } else {
+        document.body.classList.remove('dark-calm');
+        themeIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />`;
+      }
+    }
+
+    function updateStats() {
+      const count = state.nodes.length;
+      nodeCountLabel.textContent = `${count} ${count === 1 ? 'node' : 'nodes'}`;
+      const zoomPct = Math.round((state.view.scale / 32) * 100);
+      zoomLevelLabel.textContent = `${zoomPct}%`;
+    }
+
+    // Choose alternating side (-1 above, +1 below) smartly based on nearest neighbors
+    function pickSmartSide(t) {
+      if (state.nodes.length === 0) return -1;
+      let nearest = null;
+      let minDist = Infinity;
+      for (const n of state.nodes) {
+        const d = Math.abs(n.t - t);
+        if (d < minDist) {
+          minDist = d;
+          nearest = n;
+        }
+      }
+      return nearest ? -nearest.side : -1;
+    }
+
+    // Add a new node at world coordinate `t`
+    function addNodeAt(t, focusAfter = true) {
+      const side = pickSmartSide(t);
+      const newNode = {
+        id: 'node-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        t: t,
+        label: formatTimelineCoord(t, true),
+        text: '',
+        side: side,
+        stemHeight: 62
+      };
+      state.nodes.push(newNode);
+      state.activeNodeId = newNode.id;
+      saveState();
+      renderAll(focusAfter ? newNode.id : null);
+      return newNode;
+    }
+
+    function deleteNode(id) {
+      state.nodes = state.nodes.filter(n => n.id !== id);
+      if (state.activeNodeId === id) state.activeNodeId = null;
+      saveState();
+      renderAll();
+      showToast('Node removed');
+    }
+
+    // Compute adaptive tick interval for the infinite scale
+    function getTickStep() {
+      const minPixelSpacing = 95;
+      const rawStep = minPixelSpacing / state.view.scale;
+
+      if (state.scaleMode === 'numeric') {
+        const pow10 = Math.pow(10, Math.floor(Math.log10(rawStep)));
+        const norm = rawStep / pow10;
+        let mult = 1;
+        if (norm > 5) mult = 10;
+        else if (norm > 2) mult = 5;
+        else if (norm > 1) mult = 2;
+        return mult * pow10;
+      }
+
+      // Calendar steps in days
+      const steps = [
+        1 / 24,     // 1 hour
+        3 / 24,     // 3 hours
+        6 / 24,     // 6 hours
+        12 / 24,    // 12 hours
+        1,          // 1 day
+        2,          // 2 days
+        7,          // 1 week
+        14,         // 2 weeks
+        30,         // ~1 month
+        90,         // ~1 quarter
+        365,        // ~1 year
+        365 * 5,    // 5 years
+        365 * 10,   // 10 years
+        365 * 50,   // 50 years
+        365 * 100   // 100 years
+      ];
+      for (const s of steps) {
+        if (s >= rawStep) return s;
+      }
+      return Math.ceil(rawStep / 365) * 365;
+    }
+
+    function formatTickLabel(t, step) {
+      if (state.scaleMode === 'numeric') {
+        const val = Math.abs(t) < 1e-9 ? 0 : Number(t.toFixed(4));
+        return `${val}`;
+      }
+      const d = new Date(BASE_EPOCH_MS + t * MS_PER_DAY);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      if (step < 1) {
+        const hrs = String(d.getHours()).padStart(2, '0');
+        const mins = String(d.getMinutes()).padStart(2, '0');
+        if (d.getHours() === 0 && d.getMinutes() === 0) {
+          return `${months[d.getMonth()]} ${d.getDate()}`;
+        }
+        return `${hrs}:${mins}`;
+      }
+      if (step >= 365) {
+        return `${d.getFullYear()}`;
+      }
+      if (step >= 28) {
+        return `${months[d.getMonth()]} ${d.getFullYear()}`;
+      }
+      if (d.getDate() === 1 && d.getMonth() === 0) {
+        return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+      }
+      return `${months[d.getMonth()]} ${d.getDate()}`;
+    }
+
+    // Auto-grow textarea height smoothly
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(40, el.scrollHeight) + 'px';
+    }
+
+    // Render SVG Timeline + Ticks + Stems
+    function renderSvgLayer() {
+      const w = window.innerWidth;
+      const y = getTimelineY();
+
+      // Update hit strip & background dot grid alignment
+      timelineHitArea.style.top = `${y}px`;
+      const bgPosX = (w / 2 - state.view.offsetX * state.view.scale) % 28;
+      const bgPosY = (window.innerHeight / 2 + state.view.offsetY) % 28;
+      viewport.style.backgroundPosition = `${bgPosX}px ${bgPosY}px`;
+
+      const blueColor = state.darkCalm ? '#6A89A7' : '#5B7C99';
+      const tickColor = state.darkCalm ? 'rgba(106, 137, 167, 0.45)' : 'rgba(91, 124, 153, 0.45)';
+      const tickTextColor = state.darkCalm ? '#8DA5BC' : '#4E6B85';
+      const stemColor = state.darkCalm ? '#4D6B51' : '#8AA88D';
+
+      const step = getTickStep();
+      const leftWorld = screenToWorldX(-60);
+      const rightWorld = screenToWorldX(w + 60);
+
+      let firstTick = Math.floor(leftWorld / step) * step;
+      let svgMarkup = '';
+
+      // Subtle vertical ticks and labels along the timeline
+      let safety = 0;
+      for (let t = firstTick; t <= rightWorld && safety < 200; t += step, safety++) {
+        const sx = worldToScreenX(t);
+        const label = formatTickLabel(t, step);
+        svgMarkup += `
+          <line x1="${sx.toFixed(1)}" y1="${(y - 6).toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(y + 6).toFixed(1)}"
+                stroke="${tickColor}" stroke-width="1.5" stroke-linecap="round" />
+          <text x="${sx.toFixed(1)}" y="${(y + 20).toFixed(1)}"
+                fill="${tickTextColor}" font-size="10.5" font-family="JetBrains Mono, monospace"
+                text-anchor="middle" opacity="0.85">${label}</text>
+        `;
+      }
+
+      // Continuous Infinite Blue Timeline Line
+      svgMarkup += `
+        <line x1="0" y1="${y.toFixed(1)}" x2="${w}" y2="${y.toFixed(1)}"
+              stroke="${blueColor}" stroke-width="3" />
+      `;
+
+      // Connecting delicate stem lines from each red dot node to its green card
+      for (const node of state.nodes) {
+        const sx = worldToScreenX(node.t);
+        if (sx < -300 || sx > w + 300) continue;
+        const cardEdgeY = y + node.side * node.stemHeight;
+        svgMarkup += `
+          <line x1="${sx.toFixed(1)}" y1="${y.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${cardEdgeY.toFixed(1)}"
+                stroke="${stemColor}" stroke-width="1.75" stroke-dasharray="3 2" />
+        `;
+      }
+
+      timelineSvg.innerHTML = svgMarkup;
+    }
+
+    // Full render of SVG + Interactive DOM Nodes & Sage Green Cards
+    function renderAll(focusNodeId = null) {
+      renderSvgLayer();
+      updateStats();
+
+      const w = window.innerWidth;
+      const y = getTimelineY();
+      nodesLayer.innerHTML = '';
+
+      // Sort nodes by `t` so tabbing order feels natural left-to-right
+      const sorted = [...state.nodes].sort((a, b) => a.t - b.t);
+
+      for (const node of sorted) {
+        const sx = worldToScreenX(node.t);
+        // Cull far offscreen DOM elements for smooth infinite performance
+        if (sx < -320 || sx > w + 320) continue;
+
+        // 1. Red Dot Node Handle directly on the Blue Line
+        const dotHandle = document.createElement('div');
+        dotHandle.className = 'red-node-handle' + (state.activeNodeId === node.id ? ' active' : '');
+        dotHandle.style.left = `${sx}px`;
+        dotHandle.style.top = `${y}px`;
+        dotHandle.title = 'Drag left/right along timeline to move • Click to focus';
+
+        const dotCore = document.createElement('div');
+        dotCore.className = 'red-node-core';
+        dotHandle.appendChild(dotCore);
+
+        // Dragging the red dot node horizontally along the timeline
+        dotHandle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          dotHandle.setPointerCapture(e.pointerId);
+          state.activeNodeId = node.id;
+          draggingNode = {
+            id: node.id,
+            mode: 'horizontal',
+            startX: e.clientX,
+            origT: node.t,
+            el: dotHandle
+          };
+          dotHandle.classList.add('dragging');
+        });
+
+        nodesLayer.appendChild(dotHandle);
+
+        // 2. Sage Green Note Card connected via stem
+        const card = document.createElement('div');
+        card.className = 'sage-note-card' + (state.activeNodeId === node.id ? ' active' : '');
+        card.style.left = `${sx - 116}px`; // Centered horizontally (232px / 2)
+
+        if (node.side === -1) {
+          // Positioned above the blue line
+          card.style.bottom = `${window.innerHeight - (y - node.stemHeight)}px`;
+        } else {
+          // Positioned below the blue line
+          card.style.top = `${y + node.stemHeight}px`;
+        }
+
+        // Card Header Row (Editable Date/Label + Stem Drag Handle + Delete Trash Button)
+        const headerRow = document.createElement('div');
+        headerRow.className = 'card-drag-bar flex items-center justify-between gap-1.5 pb-1 border-b border-black/10 dark:border-white/10';
+        headerRow.title = 'Drag vertically to adjust stem height or flip above/below line';
+
+        const dateInput = document.createElement('input');
+        dateInput.type = 'text';
+        dateInput.className = 'note-date-input';
+        dateInput.value = node.label;
+        dateInput.placeholder = 'Date or milestone...';
+        dateInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+        dateInput.addEventListener('focus', () => {
+          state.activeNodeId = node.id;
+        });
+        dateInput.addEventListener('input', (e) => {
+          node.label = e.target.value;
+          saveState();
+        });
+
+        // Delete button (trash icon)
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'p-1 rounded-lg opacity-55 hover:opacity-100 hover:bg-[#C85A53]/15 hover:text-[#C85A53] transition cursor-pointer shrink-0';
+        delBtn.title = 'Delete note';
+        delBtn.innerHTML = `
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        `;
+        delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteNode(node.id);
+        });
+
+        headerRow.appendChild(dateInput);
+        headerRow.appendChild(delBtn);
+
+        // Allow dragging card header vertically to adjust stem height or flip above/below timeline
+        headerRow.addEventListener('pointerdown', (e) => {
+          if (e.target === dateInput || e.target === delBtn) return;
+          e.stopPropagation();
+          headerRow.setPointerCapture(e.pointerId);
+          state.activeNodeId = node.id;
+          draggingNode = {
+            id: node.id,
+            mode: 'vertical',
+            startY: e.clientY,
+            origStem: node.stemHeight,
+            origSide: node.side
+          };
+        });
+
+        // Main Note Text Body (Inline Editable)
+        const bodyTextarea = document.createElement('textarea');
+        bodyTextarea.className = 'note-body-input';
+        bodyTextarea.rows = 2;
+        bodyTextarea.value = node.text;
+        bodyTextarea.placeholder = 'Write your note here...';
+
+        bodyTextarea.addEventListener('pointerdown', (e) => e.stopPropagation());
+        bodyTextarea.addEventListener('focus', () => {
+          state.activeNodeId = node.id;
+          card.classList.add('active');
+        });
+        bodyTextarea.addEventListener('blur', () => {
+          card.classList.remove('active');
+        });
+        bodyTextarea.addEventListener('input', (e) => {
+          node.text = e.target.value;
+          autoResizeTextarea(bodyTextarea);
+          saveState();
+        });
+
+        card.appendChild(headerRow);
+        card.appendChild(bodyTextarea);
+        nodesLayer.appendChild(card);
+
+        // Ensure proper initial textarea height
+        autoResizeTextarea(bodyTextarea);
+
+        if (focusNodeId === node.id) {
+          requestAnimationFrame(() => {
+            bodyTextarea.focus();
+          });
+        }
+      }
+    }
+
+    // Update positions efficiently during pan/zoom without destroying active textarea focus
+    function updatePositionsOnly() {
+      renderSvgLayer();
+      updateStats();
+
+      const w = window.innerWidth;
+      const y = getTimelineY();
+      const sorted = [...state.nodes].sort((a, b) => a.t - b.t);
+      const handles = nodesLayer.querySelectorAll('.red-node-handle');
+      const cards = nodesLayer.querySelectorAll('.sage-note-card');
+
+      // If visible node set changed significantly, fall back to full render
+      const visibleNodes = sorted.filter(n => {
+        const sx = worldToScreenX(n.t);
+        return sx >= -320 && sx <= w + 320;
+      });
+
+      if (visibleNodes.length !== handles.length || visibleNodes.length !== cards.length) {
+        const focusedEl = document.activeElement;
+        const isEditing = focusedEl && (focusedEl.classList.contains('note-body-input') || focusedEl.classList.contains('note-date-input'));
+        if (!isEditing) {
+          renderAll();
+          return;
+        }
+      }
+
+      visibleNodes.forEach((node, idx) => {
+        const sx = worldToScreenX(node.t);
+        if (handles[idx]) {
+          handles[idx].style.left = `${sx}px`;
+          handles[idx].style.top = `${y}px`;
+        }
+        if (cards[idx]) {
+          cards[idx].style.left = `${sx - 116}px`;
+          if (node.side === -1) {
+            cards[idx].style.top = 'auto';
+            cards[idx].style.bottom = `${window.innerHeight - (y - node.stemHeight)}px`;
+          } else {
+            cards[idx].style.bottom = 'auto';
+            cards[idx].style.top = `${y + node.stemHeight}px`;
+          }
+        }
+      });
+    }
+
+    // --- Interactive Hover & Click on the Blue Timeline Line ---
+    timelineHitArea.addEventListener('pointermove', (e) => {
+      if (isPanning || draggingNode) {
+        ghostIndicator.classList.remove('visible');
+        return;
+      }
+      const y = getTimelineY();
+      const hoverT = screenToWorldX(e.clientX);
+      ghostIndicator.style.left = `${e.clientX}px`;
+      ghostIndicator.style.top = `${y}px`;
+      ghostTooltip.textContent = `+ Add Note (${formatTimelineCoord(hoverT, true)})`;
+      ghostIndicator.classList.add('visible');
+    });
+
+    timelineHitArea.addEventListener('pointerleave', () => {
+      ghostIndicator.classList.remove('visible');
+    });
+
+    timelineHitArea.addEventListener('pointerdown', (e) => {
+      // Only trigger node creation on primary button / single tap
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      ghostIndicator.classList.remove('visible');
+      const clickedT = screenToWorldX(e.clientX);
+      addNodeAt(clickedT, true);
+    });
+
+    // --- Infinite Canvas Panning (Mouse & Touch) ---
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.target !== viewport && e.target !== timelineSvg) return;
+      isPanning = true;
+      viewport.classList.add('panning');
+      panStart = {
+        x: e.clientX,
+        y: e.clientY,
+        offsetX: state.view.offsetX,
+        offsetY: state.view.offsetY
+      };
+      viewport.setPointerCapture(e.pointerId);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      // Update live cursor coordinate readout
+      const currentT = screenToWorldX(e.clientX);
+      cursorCoordLabel.textContent = formatTimelineCoord(currentT, true);
+
+      // Handle Node Dragging
+      if (draggingNode) {
+        const node = state.nodes.find(n => n.id === draggingNode.id);
+        if (!node) return;
+
+        if (draggingNode.mode === 'horizontal') {
+          const dx = e.clientX - draggingNode.startX;
+          const oldT = node.t;
+          node.t = draggingNode.origT + dx / state.view.scale;
+          // Auto-update label if it still matches the old auto-formatted date
+          if (node.label === formatTimelineCoord(oldT, true) || node.label === formatTimelineCoord(oldT, false)) {
+            node.label = formatTimelineCoord(node.t, true);
+          }
+          renderAll();
+        } else if (draggingNode.mode === 'vertical') {
+          const yLine = getTimelineY();
+          const distFromLine = e.clientY - yLine;
+          if (Math.abs(distFromLine) > 28) {
+            node.side = distFromLine < 0 ? -1 : 1;
+            node.stemHeight = Math.min(260, Math.max(36, Math.abs(distFromLine)));
+          }
+          renderAll();
+        }
+        return;
+      }
+
+      // Handle Canvas Panning
+      if (isPanning) {
+        const dx = e.clientX - panStart.x;
+        const dy = e.clientY - panStart.y;
+        state.view.offsetX = panStart.offsetX - dx / state.view.scale;
+        state.view.offsetY = Math.max(-window.innerHeight * 0.42, Math.min(window.innerHeight * 0.42, panStart.offsetY + dy));
+        updatePositionsOnly();
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (draggingNode) {
+        if (draggingNode.el) draggingNode.el.classList.remove('dragging');
+        draggingNode = null;
+        saveState();
+      }
+      if (isPanning) {
+        isPanning = false;
+        viewport.classList.remove('panning');
+      }
+    });
+
+    // --- Smooth Zoom at Cursor via Mouse Wheel / Trackpad ---
+    function zoomAt(screenX, factor) {
+      const worldBefore = screenToWorldX(screenX);
+      const nextScale = Math.min(1800, Math.max(0.08, state.view.scale * factor));
+      state.view.scale = nextScale;
+      const worldAfter = screenToWorldX(screenX);
+      state.view.offsetX += (worldBefore - worldAfter);
+      updatePositionsOnly();
+    }
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      // Horizontal trackpad swipe pans horizontally; vertical wheel or pinch zooms smoothly
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) {
+        state.view.offsetX += e.deltaX / state.view.scale;
+        updatePositionsOnly();
+      } else {
+        const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+        zoomAt(e.clientX, zoomFactor);
+      }
+    }, { passive: false });
+
+    // --- Mobile Touch Pinch-to-Zoom ---
+    viewport.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchState = {
+          dist: Math.hypot(dx, dy),
+          midX: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+          scale: state.view.scale
+        };
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchState) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const newDist = Math.hypot(dx, dy);
+        if (pinchState.dist > 0) {
+          const ratio = newDist / pinchState.dist;
+          const targetScale = Math.min(1800, Math.max(0.08, pinchState.scale * ratio));
+          const worldBefore = screenToWorldX(pinchState.midX);
+          state.view.scale = targetScale;
+          const worldAfter = screenToWorldX(pinchState.midX);
+          state.view.offsetX += (worldBefore - worldAfter);
+          updatePositionsOnly();
+        }
+      }
+    }, { passive: true });
+
+    viewport.addEventListener('touchend', () => {
+      pinchState = null;
+    });
+
+    // --- Toolbar Button Handlers ---
+    addCenterBtn.addEventListener('click', () => {
+      addNodeAt(state.view.offsetX, true);
+    });
+
+    zoomInBtn.addEventListener('click', () => zoomAt(window.innerWidth / 2, 1.3));
+    zoomOutBtn.addEventListener('click', () => zoomAt(window.innerWidth / 2, 0.77));
+
+    resetViewBtn.addEventListener('click', () => {
+      state.view.offsetX = 0;
+      state.view.offsetY = 0;
+      state.view.scale = 32;
+      renderAll();
+      showToast('Centered on origin');
+    });
+
+    fitAllBtn.addEventListener('click', () => {
+      if (state.nodes.length === 0) {
+        resetViewBtn.click();
+        return;
+      }
+      let minT = Infinity;
+      let maxT = -Infinity;
+      for (const n of state.nodes) {
+        if (n.t < minT) minT = n.t;
+        if (n.t > maxT) maxT = n.t;
+      }
+      const span = Math.max(1, maxT - minT);
+      const usableWidth = Math.max(300, window.innerWidth - 320);
+      state.view.offsetX = (minT + maxT) / 2;
+      state.view.offsetY = 0;
+      state.view.scale = Math.min(200, Math.max(0.2, usableWidth / span));
+      renderAll();
+      showToast('Fitted all nodes');
+    });
+
+    scaleModeSelect.addEventListener('change', (e) => {
+      state.scaleMode = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    themeToggleBtn.addEventListener('click', () => {
+      state.darkCalm = !state.darkCalm;
+      applyTheme();
+      saveState();
+      renderAll();
+    });
+
+    // Export JSON Backup
+    exportBtn.addEventListener('click', () => {
+      const payload = {
+        app: 'ChronoSage Timeline Notes',
+        exportedAt: new Date().toISOString(),
+        scaleMode: state.scaleMode,
+        nodes: state.nodes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `timeline-notes-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON');
+    });
+
+    // Import JSON Backup
+    importBtn.addEventListener('click', () => {
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const importedNodes = Array.isArray(parsed) ? parsed : parsed.nodes;
+          if (!Array.isArray(importedNodes)) {
+            throw new Error('Invalid format');
+          }
+          state.nodes = importedNodes.map((item, idx) => ({
+            id: item.id || `imported-${Date.now()}-${idx}`,
+            t: typeof item.t === 'number' ? item.t : idx * 2,
+            label: String(item.label ?? formatTimelineCoord(typeof item.t === 'number' ? item.t : idx * 2)),
+            text: String(item.text ?? ''),
+            side: item.side === 1 ? 1 : -1,
+            stemHeight: typeof item.stemHeight === 'number' ? item.stemHeight : 62
+          }));
+          if (parsed.scaleMode) {
+            state.scaleMode = parsed.scaleMode;
+            scaleModeSelect.value = state.scaleMode;
+          }
+          saveState();
+          fitAllBtn.click();
+          showToast(`Imported ${state.nodes.length} nodes`);
+        } catch (err) {
+          showToast('Could not parse JSON file');
+        }
+      };
+      reader.readAsText(file);
+      importFileInput.value = '';
+    });
+
+    // Keyboard shortcuts when not typing inside an input/textarea
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        if (e.key === 'Escape') document.activeElement.blur();
+        return;
+      }
+      if (e.key === '=' || e.key === '+') zoomAt(window.innerWidth / 2, 1.25);
+      else if (e.key === '-' || e.key === '_') zoomAt(window.innerWidth / 2, 0.8);
+      else if (e.key === '0') resetViewBtn.click();
+      else if (e.key === 'n' || e.key === 'N') addNodeAt(state.view.offsetX, true);
+    });
+
+    window.addEventListener('resize', () => renderAll());
+
+    // Initialize Application
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Performance Task Manager</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Fixed Width Container */
+    .app-container {
+      width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header {
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #888;
+      text-transform: uppercase;
+    }
+
+    .json-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-json {
+      background: #2a2a2a;
+      border: 1px solid #3d3d3d;
+      color: #b0b0b0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .btn-json:hover {
+      background: #333;
+      color: #fff;
+      border-color: #555;
+    }
+
+    .add-task-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-task-input {
+      flex: 1;
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px;
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .add-task-input:focus {
+      border-color: #4f46e5;
+    }
+
+    .btn-add {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-add:hover {
+      background: #4338ca;
+    }
+
+    /* Task List Container */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    /* Single Row Design */
+    .task-row {
+      background: #1e1e1e;
+      border: 1px solid #2d2d2d;
+      border-radius: 8px;
+      padding: 14px 16px;
+      padding-right: 42px; /* Space for delete X button */
+      width: 100%;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      position: relative;
+      touch-action: none;
+      
+      will-change: transform;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      white-space: pre-wrap;
+      
+      transition: transform 0.12s cubic-bezier(0, 0, 0.2, 1), 
+                  box-shadow 0.12s ease,
+                  background-color 0.12s ease,
+                  border-color 0.12s ease;
+    }
+
+    /* Task Text Area */
+    .task-content {
+      outline: none;
+      width: 100%;
+      min-height: 1.2em;
+    }
+
+    /* Quick Delete X Button on the Right */
+    .delete-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: transparent;
+      border: none;
+      color: #ef4444;
+      font-size: 16px;
+      font-weight: bold;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.6;
+      transition: opacity 0.15s, background 0.15s, transform 0.15s;
+      z-index: 2;
+    }
+
+    .delete-btn:hover {
+      opacity: 1;
+      background: rgba(239, 68, 68, 0.15);
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    .task-row.dragging {
+      transition: none !important;
+      z-index: 1000;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+      border-color: #6366f1;
+      opacity: 0.95;
+    }
+
+    .task-row.delete-target {
+      background: #3b1313;
+      border-color: #ef4444;
+      opacity: 0.6;
+    }
+
+    .task-row.edit-target {
+      background: #1e293b;
+      border-color: #3b82f6;
+    }
+
+    /* Editable View State */
+    .task-content[contenteditable="true"] {
+      cursor: text;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .task-row.editing {
+      background: #262626;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.3);
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: #666;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <div class="header-bar">
+      <div class="header">Tasks</div>
+      <div class="json-actions">
+        <button class="btn-json" id="exportBtn">Export JSON</button>
+        <button class="btn-json" id="importBtn">Import JSON</button>
+        <input type="file" id="fileInput" accept=".json">
+      </div>
+    </div>
+
+    <form class="add-task-form" id="addTaskForm">
+      <input type="text" class="add-task-input" id="taskInput" placeholder="Add a new task..." autocomplete="off" required>
+      <button type="submit" class="btn-add">Add</button>
+    </form>
+
+    <div class="task-list" id="taskList"></div>
+
+    <div class="hint">
+      • <b>Click</b> or <b>Drag Left</b> to edit task<br>
+      • <b>Drag Up/Down</b> to arrange order<br>
+      • <b>Drag Right halfway</b> (or click <b>Red X</b>) to delete
+    </div>
+  </div>
+
+  <script>
+    const taskList = document.getElementById('taskList');
+    const addTaskForm = document.getElementById('addTaskForm');
+    const taskInput = document.getElementById('taskInput');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const fileInput = document.getElementById('fileInput');
+
+    const STORAGE_KEY = 'perf_tasks_data_v1';
+
+    let isDragging = false;
+    let activeRow = null;
+
+    let startY = 0;
+    let startX = 0;
+    let currentY = 0;
+    let currentX = 0;
+
+    let rowHeights = [];
+    let initialIndex = -1;
+    let currentIndex = -1;
+    let taskRows = [];
+    let isRafPending = false;
+
+    const defaultTasks = [
+      "Click once or drag left to edit this task",
+      "Drag up or down to rearrange order",
+      "Drag halfway to the right to delete"
+    ];
+
+    let saveTimeout = null;
+    function autoSave() {
+      if (saveTimeout) clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(() => {
+        requestIdleCallback ? requestIdleCallback(persistToStorage) : persistToStorage();
+      }, 100);
+    }
+
+    function getTaskArray() {
+      return Array.from(taskList.children).map(row => {
+        const content = row.querySelector('.task-content');
+        return content ? content.textContent.trim() : '';
+      }).filter(text => text.length > 0);
+    }
+
+    function persistToStorage() {
+      const tasks = getTaskArray();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (e) {
+        console.warn('LocalStorage error:', e);
+      }
+    }
+
+    function loadSavedTasks() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        if (data) {
+          const parsed = JSON.parse(data);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return defaultTasks;
+    }
+
+    function init() {
+      const tasks = loadSavedTasks();
+      tasks.forEach(text => createTaskElement(text, false, false));
+    }
+
+    function createTaskElement(text, triggerSave = true, prepend = true) {
+      const row = document.createElement('div');
+      row.className = 'task-row';
+
+      const content = document.createElement('div');
+      content.className = 'task-content';
+      content.textContent = text;
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'delete-btn';
+      deleteBtn.innerHTML = '&times;';
+      deleteBtn.setAttribute('aria-label', 'Delete task');
+      deleteBtn.title = 'Delete task';
+
+      deleteBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      deleteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeTaskRow(row);
+      });
+
+      row.appendChild(content);
+      row.appendChild(deleteBtn);
+
+      row.addEventListener('pointerdown', onPointerDown);
+
+      if (prepend && taskList.firstChild) {
+        taskList.insertBefore(row, taskList.firstChild);
+      } else {
+        taskList.appendChild(row);
+      }
+
+      if (triggerSave) autoSave();
+    }
+
+    function removeTaskRow(row) {
+      row.style.transition = 'transform 0.15s ease, opacity 0.15s ease';
+      row.style.transform = 'scale(0.9)';
+      row.style.opacity = '0';
+      setTimeout(() => {
+        row.remove();
+        resetTransforms();
+        autoSave();
+      }, 150);
+    }
+
+    // JSON Export Feature
+    exportBtn.addEventListener('click', () => {
+      const tasks = getTaskArray();
+      const jsonString = JSON.stringify(tasks, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `tasks_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+
+    // JSON Import Feature (Appends to current list)
+    importBtn.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          let importedTasks = [];
+
+          if (Array.isArray(parsed)) {
+            importedTasks = parsed.map(item => typeof item === 'string' ? item.trim() : (item.text || item.title || '')).filter(t => t.length > 0);
+          } else if (typeof parsed === 'object' && parsed !== null) {
+            if (Array.isArray(parsed.tasks)) {
+              importedTasks = parsed.tasks.map(item => typeof item === 'string' ? item.trim() : (item.text || item.title || '')).filter(t => t.length > 0);
+            }
+          }
+
+          if (importedTasks.length > 0) {
+            // Appends imported tasks to the end of the existing list
+            importedTasks.forEach(text => createTaskElement(text, false, false));
+            autoSave();
+          } else {
+            alert('No valid tasks found in JSON file.');
+          }
+        } catch (err) {
+          alert('Invalid JSON file format.');
+        }
+        fileInput.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    addTaskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = taskInput.value.trim();
+      if (val) {
+        createTaskElement(val, true, true);
+        taskInput.value = '';
+      }
+    });
+
+    function onPointerDown(e) {
+      if (e.target.classList.contains('delete-btn')) return;
+      if (e.target.getAttribute('contenteditable') === 'true') return;
+
+      activeRow = e.currentTarget;
+      startX = e.clientX;
+      startY = e.clientY;
+
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    }
+
+    function startDragging(e) {
+      isDragging = true;
+      activeRow.classList.add('dragging');
+
+      taskRows = Array.from(taskList.children);
+      initialIndex = taskRows.indexOf(activeRow);
+      currentIndex = initialIndex;
+
+      rowHeights = taskRows.map(row => row.getBoundingClientRect().height + 10);
+
+      currentX = e.clientX - startX;
+      currentY = e.clientY - startY;
+      updateDragPosition();
+    }
+
+    function onPointerMove(e) {
+      if (!isDragging) {
+        const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+        if (dist > 4) {
+          startDragging(e);
+        } else {
+          return;
+        }
+      }
+
+      currentX = e.clientX - startX;
+      currentY = e.clientY - startY;
+
+      if (!isRafPending) {
+        isRafPending = true;
+        requestAnimationFrame(() => {
+          updateDragPosition();
+          isRafPending = false;
+        });
+      }
+    }
+
+    function updateDragPosition() {
+      if (!isDragging || !activeRow) return;
+
+      activeRow.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+
+      const rowWidth = activeRow.offsetWidth || 420;
+      
+      const isDeleteZone = currentX >= (rowWidth / 2);
+      const isEditZone = currentX <= -(rowWidth / 3);
+
+      activeRow.classList.toggle('delete-target', isDeleteZone);
+      activeRow.classList.toggle('edit-target', isEditZone && !isDeleteZone);
+
+      if (isDeleteZone || isEditZone) return;
+
+      let dragOffset = currentY;
+      let newIndex = initialIndex;
+
+      if (dragOffset > 0) {
+        let tempY = dragOffset;
+        for (let i = initialIndex + 1; i < taskRows.length; i++) {
+          const rowH = rowHeights[i];
+          if (tempY > rowH / 2) {
+            newIndex = i;
+            tempY -= rowH;
+          } else break;
+        }
+      } else if (dragOffset < 0) {
+        let tempY = -dragOffset;
+        for (let i = initialIndex - 1; i >= 0; i--) {
+          const rowH = rowHeights[i];
+          if (tempY > rowH / 2) {
+            newIndex = i;
+            tempY -= rowH;
+          } else break;
+        }
+      }
+
+      if (newIndex !== currentIndex) {
+        currentIndex = newIndex;
+        
+        taskRows.forEach((row, idx) => {
+          if (row === activeRow) return;
+
+          let translateY = 0;
+          if (idx > initialIndex && idx <= currentIndex) {
+            translateY = -rowHeights[initialIndex];
+          } else if (idx < initialIndex && idx >= currentIndex) {
+            translateY = rowHeights[initialIndex];
+          }
+
+          row.style.transform = translateY ? `translate3d(0, ${translateY}px, 0)` : '';
+        });
+      }
+    }
+
+    function onPointerUp(e) {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+
+      if (isDragging) {
+        finishDragging();
+      } else {
+        if (activeRow && e.target !== activeRow.querySelector('.delete-btn')) {
+          enableEdit(activeRow);
+        }
+        activeRow = null;
+      }
+    }
+
+    function finishDragging() {
+      const rowWidth = activeRow.offsetWidth || 420;
+      const isDeleteZone = currentX >= (rowWidth / 2);
+      const isEditZone = currentX <= -(rowWidth / 3);
+
+      const targetRow = activeRow;
+
+      if (isDeleteZone) {
+        removeTaskRow(targetRow);
+      } else if (isEditZone) {
+        resetTransforms();
+        enableEdit(targetRow);
+      } else {
+        targetRow.classList.remove('dragging');
+        
+        if (currentIndex !== initialIndex) {
+          if (currentIndex >= taskRows.length - 1) {
+            taskList.appendChild(targetRow);
+          } else {
+            const refNode = taskRows[currentIndex + (currentIndex > initialIndex ? 1 : 0)];
+            taskList.insertBefore(targetRow, refNode);
+          }
+          autoSave();
+        }
+
+        resetTransforms();
+      }
+
+      isDragging = false;
+      activeRow = null;
+    }
+
+    function resetTransforms() {
+      const rows = Array.from(taskList.children);
+      rows.forEach(row => {
+        row.style.transform = '';
+        row.classList.remove('dragging', 'delete-target', 'edit-target');
+      });
+    }
+
+    function enableEdit(row) {
+      const content = row.querySelector('.task-content');
+      if (!content) return;
+
+      row.classList.add('editing');
+      content.setAttribute('contenteditable', 'true');
+      content.focus();
+
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+
+      const disableEdit = () => {
+        content.removeAttribute('contenteditable');
+        row.classList.remove('editing');
+        content.removeEventListener('blur', disableEdit);
+        content.removeEventListener('keydown', onKeyDown);
+        
+        if (!content.textContent.trim()) {
+          row.remove();
+          resetTransforms();
+        }
+        autoSave();
+      };
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          content.blur();
+        }
+      };
+
+      content.addEventListener('blur', disableEdit);
+      content.addEventListener('keydown', onKeyDown);
+    }
+
+    init();
+  </script>
+</body>
+</html>

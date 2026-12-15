@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neural Infinite Canvas</title>
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --grid-color: rgba(255, 255, 255, 0.05);
+      --node-bg: #1e293b;
+      --node-border: #38bdf8;
+      --node-selected: #f43f5e;
+      --line-color: #38bdf8;
+      --text-color: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html { width: 100%; height: 100%; overflow: hidden; font-family: monospace, sans-serif; background: var(--bg-color); }
+
+    /* Canvas Viewport */
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      background-image: 
+        radial-gradient(circle, var(--grid-color) 1px, transparent 1px);
+      background-size: 30px 30px;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+    }
+
+    /* SVG Connections Overlay */
+    #connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100000px;
+      height: 100000px;
+      pointer-events: none;
+    }
+
+    path {
+      stroke: var(--line-color);
+      stroke-width: 2;
+      fill: none;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5));
+      transition: stroke 0.2s ease;
+    }
+
+    /* Node Styling */
+    .node {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      background: var(--node-bg);
+      border: 2px solid var(--node-border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+      user-select: none;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .node.selected {
+      border-color: var(--node-selected);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.5);
+    }
+
+    .node-content {
+      color: var(--text-color);
+      padding: 8px;
+      width: 90%;
+      height: 70%;
+      text-align: center;
+      word-break: break-word;
+      outline: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Action Toolbar & Info Panel */
+    .top-bar {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--node-border);
+      color: var(--text-color);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 12px;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(4px);
+    }
+
+    .btn:hover {
+      background: var(--node-border);
+      color: var(--bg-color);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+
+    .controls-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px 18px;
+      border-radius: 8px;
+      color: var(--text-color);
+      font-size: 12px;
+      pointer-events: none;
+      z-index: 10;
+      backdrop-filter: blur(4px);
+    }
+
+    #import-file { display: none; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <button class="btn" onclick="exportJSON()">Export JSON</button>
+    <button class="btn" onclick="document.getElementById('import-file').click()">Import JSON</button>
+    <button class="btn" onclick="clearCanvas()">Clear All</button>
+    <input type="file" id="import-file" accept=".json" onchange="importJSON(event)">
+  </div>
+
+  <div id="viewport">
+    <div id="world">
+      <svg id="connections"></svg>
+    </div>
+  </div>
+
+  <div class="controls-hint">
+    <strong>Controls:</strong><br>
+    • Double-click canvas to add square node<br>
+    • Click & drag node to move<br>
+    • Scroll wheel to zoom | Drag canvas to pan<br>
+    • Double-click node text to edit<br>
+    • Shift + Click two nodes to connect<br>
+    • Select node & press 'Delete' to remove
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'neural_canvas_data';
+    const viewport = document.getElementById('viewport');
+    const world = document.getElementById('world');
+    const svg = document.getElementById('connections');
+
+    let panX = 0, panY = 0, zoom = 1;
+    let isPanning = false, startX = 0, startY = 0;
+    
+    let nodes = [];
+    let connections = [];
+    let selectedNode = null;
+    let linkSourceNode = null;
+
+    // --- Local Storage Management ---
+    function autoSave() {
+      const data = {
+        nodes: nodes.map(n => ({ id: n.id, x: n.x, y: n.y, text: n.text })),
+        connections: connections
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadFromStorage() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          loadData(parsed);
+        } catch (e) {
+          console.error("Failed to load state from localStorage", e);
+        }
+      }
+    }
+
+    // --- JSON Export & Import ---
+    function exportJSON() {
+      const data = {
+        nodes: nodes.map(n => ({ id: n.id, x: n.x, y: n.y, text: n.text })),
+        connections: connections
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `neural_canvas_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          loadData(parsed);
+          autoSave();
+        } catch (err) {
+          alert('Invalid JSON file format.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = ''; // Reset input
+    }
+
+    function loadData(data) {
+      clearCanvas(false);
+      if (data.nodes) {
+        data.nodes.forEach(n => createNode(n.x, n.y, n.id, n.text, false));
+      }
+      if (data.connections) {
+        connections = data.connections;
+      }
+      drawConnections();
+    }
+
+    function clearCanvas(save = true) {
+      nodes.forEach(n => n.element.remove());
+      nodes = [];
+      connections = [];
+      selectedNode = null;
+      linkSourceNode = null;
+      drawConnections();
+      if (save) autoSave();
+    }
+
+    // --- Infinite Canvas Pan & Zoom ---
+    function updateTransform() {
+      world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      viewport.style.backgroundPosition = `${panX}px ${panY}px`;
+      viewport.style.backgroundSize = `${30 * zoom}px ${30 * zoom}px`;
+    }
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target === viewport || e.target === world || e.target === svg) {
+        isPanning = true;
+        startX = e.clientX - panX;
+        startY = e.clientY - panY;
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isPanning) {
+        panX = e.clientX - startX;
+        panY = e.clientY - startY;
+        updateTransform();
+      }
+    });
+
+    window.addEventListener('mouseup', () => isPanning = false);
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = 1.1;
+      const mouseX = e.clientX;
+      const mouseY = e.clientY;
+
+      let newZoom = e.deltaY < 0 ? zoom * zoomFactor : zoom / zoomFactor;
+      newZoom = Math.min(Math.max(0.2, newZoom), 3);
+
+      panX = mouseX - (mouseX - panX) * (newZoom / zoom);
+      panY = mouseY - (mouseY - panY) * (newZoom / zoom);
+      zoom = newZoom;
+
+      updateTransform();
+    }, { passive: false });
+
+    // --- Double Click to Add Node ---
+    viewport.addEventListener('dblclick', (e) => {
+      if (e.target !== viewport && e.target !== world && e.target !== svg) return;
+      
+      const rect = viewport.getBoundingClientRect();
+      const worldX = (e.clientX - rect.left - panX) / zoom;
+      const worldY = (e.clientY - rect.top - panY) / zoom;
+
+      createNode(worldX - 60, worldY - 60);
+    });
+
+    // --- Node Logic ---
+    function createNode(x, y, id = 'node_' + Date.now(), text = null, triggerSave = true) {
+      const nodeEl = document.createElement('div');
+      nodeEl.className = 'node';
+      nodeEl.style.left = `${x}px`;
+      nodeEl.style.top = `${y}px`;
+      nodeEl.dataset.id = id;
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'node-content';
+      contentEl.contentEditable = false;
+      contentEl.innerText = text || `Neuron ${nodes.length + 1}`;
+
+      const nodeData = { id, x, y, text: contentEl.innerText, element: nodeEl };
+
+      // Edit node text
+      contentEl.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        contentEl.contentEditable = true;
+        contentEl.focus();
+      });
+
+      contentEl.addEventListener('input', () => {
+        nodeData.text = contentEl.innerText;
+        autoSave();
+      });
+
+      contentEl.addEventListener('blur', () => contentEl.contentEditable = false);
+
+      nodeEl.appendChild(contentEl);
+      world.appendChild(nodeEl);
+
+      nodes.push(nodeData);
+
+      // Dragging Logic
+      let isDraggingNode = false;
+      let dragStartX, dragStartY;
+
+      nodeEl.addEventListener('mousedown', (e) => {
+        if (contentEl.contentEditable === 'true') return;
+
+        if (e.shiftKey) {
+          e.stopPropagation();
+          handleLinking(nodeData);
+          return;
+        }
+
+        selectNode(nodeData);
+        isDraggingNode = true;
+        dragStartX = (e.clientX / zoom) - nodeData.x;
+        dragStartY = (e.clientY / zoom) - nodeData.y;
+        e.stopPropagation();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isDraggingNode) {
+          nodeData.x = (e.clientX / zoom) - dragStartX;
+          nodeData.y = (e.clientY / zoom) - dragStartY;
+          nodeEl.style.left = `${nodeData.x}px`;
+          nodeEl.style.top = `${nodeData.y}px`;
+          drawConnections();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isDraggingNode) {
+          isDraggingNode = false;
+          autoSave();
+        }
+      });
+
+      if (triggerSave) autoSave();
+    }
+
+    function selectNode(nodeData) {
+      if (selectedNode) selectedNode.element.classList.remove('selected');
+      selectedNode = nodeData;
+      if (nodeData) nodeData.element.classList.add('selected');
+    }
+
+    // --- Node Linking ---
+    function handleLinking(targetNode) {
+      if (!linkSourceNode) {
+        linkSourceNode = targetNode;
+        linkSourceNode.element.style.borderColor = '#eab308';
+      } else {
+        if (linkSourceNode.id !== targetNode.id) {
+          const exists = connections.some(c => 
+            (c.from === linkSourceNode.id && c.to === targetNode.id) ||
+            (c.from === targetNode.id && c.to === linkSourceNode.id)
+          );
+
+          if (!exists) {
+            connections.push({ from: linkSourceNode.id, to: targetNode.id });
+            drawConnections();
+            autoSave();
+          }
+        }
+        linkSourceNode.element.style.borderColor = '';
+        linkSourceNode = null;
+      }
+    }
+
+    // --- Render Connections ---
+    function drawConnections() {
+      svg.innerHTML = '';
+      connections.forEach(conn => {
+        const fromNode = nodes.find(n => n.id === conn.from);
+        const toNode = nodes.find(n => n.id === conn.to);
+
+        if (!fromNode || !toNode) return;
+
+        const x1 = fromNode.x + 60;
+        const y1 = fromNode.y + 60;
+        const x2 = toNode.x + 60;
+        const y2 = toNode.y + 60;
+
+        const dx = (x2 - x1) * 0.5;
+        const pathData = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', pathData);
+        svg.appendChild(path);
+      });
+    }
+
+    // --- Delete Node ---
+    window.addEventListener('keydown', (e) => {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNode) {
+        if (document.activeElement.classList.contains('node-content')) return;
+
+        connections = connections.filter(c => c.from !== selectedNode.id && c.to !== selectedNode.id);
+        selectedNode.element.remove();
+        nodes = nodes.filter(n => n.id !== selectedNode.id);
+        selectedNode = null;
+        
+        drawConnections();
+        autoSave();
+      }
+    });
+
+    // Initialize App
+    updateTransform();
+    loadFromStorage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalist Calculator</title>
+    <style>
+        /* --- Basic Setup & Typography --- */
+        :root {
+            --bg-color: #ECECEC;
+            --window-bg: #D4D0C8;
+            --border-light: #FFFFFF;
+            --border-dark: #808080;
+            --text-color: #000000;
+            --display-bg: #FFFFFF;
+        }
+
+        body {
+            font-family: 'MS Sans Serif', 'Arial', sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--text-color);
+        }
+
+        /* --- Main Calculator Window --- */
+        .calculator {
+            background-color: var(--window-bg);
+            border-top: 2px solid var(--border-light);
+            border-left: 2px solid var(--border-light);
+            border-right: 2px solid var(--border-dark);
+            border-bottom: 2px solid var(--border-dark);
+            padding: 12px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* --- Display & History --- */
+        .display-area {
+            background-color: var(--display-bg);
+            border-top: 1px solid var(--border-dark);
+            border-left: 1px solid var(--border-dark);
+            border-right: 1px solid var(--border-light);
+            border-bottom: 1px solid var(--border-light);
+            padding: 8px;
+            text-align: right;
+            font-size: 28px;
+            overflow: hidden;
+            white-space: nowrap;
+            height: 40px;
+            line-height: 40px;
+        }
+
+        #expression-input {
+            font-size: 16px;
+            padding: 4px 8px;
+            height: auto;
+            line-height: normal;
+            box-sizing: border-box; /* Ensures padding doesn't add to width/height */
+            width: 100%;
+        }
+
+        .history-area {
+            background-color: var(--display-bg);
+            border: 1px solid var(--border-dark);
+            height: 100px;
+            overflow-y: auto;
+            padding: 5px;
+            font-size: 14px;
+            text-align: left;
+            display: flex;
+            flex-direction: column-reverse; /* Newest entries at the bottom */
+        }
+        
+        .history-area div {
+            padding: 2px 0;
+        }
+
+        /* --- Button Grid & Styling --- */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .btn {
+            background-color: var(--window-bg);
+            border-top: 1px solid var(--border-light);
+            border-left: 1px solid var(--border-light);
+            border-right: 1px solid var(--border-dark);
+            border-bottom: 1px solid var(--border-dark);
+            padding: 15px 10px;
+            font-size: 18px;
+            cursor: pointer;
+            outline: none;
+            box-shadow: 1px 1px 0px 0px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            background-color: #e0e0e0;
+        }
+
+        .btn:active {
+            border-top: 1px solid var(--border-dark);
+            border-left: 1px solid var(--border-dark);
+            border-right: 1px solid var(--border-light);
+            border-bottom: 1px solid var(--border-light);
+            box-shadow: none;
+            transform: translate(1px, 1px);
+        }
+
+        .btn.op {
+            background-color: #E0E0E0;
+        }
+        
+        .btn.equals {
+            background-color: #C8D4C8;
+        }
+
+        .save-btn {
+            margin-top: 5px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div id="display" class="display-area">0</div>
+        <input type="text" id="expression-input" class="display-area" placeholder="Type expression & press Enter">
+        <div id="history" class="history-area"></div>
+        <div class="buttons-grid">
+            <button class="btn op" data-action="clear">AC</button>
+            <button class="btn op" data-action="delete">DEL</button>
+            <button class="btn op" data-key="%">%</button>
+            <button class="btn op" data-key="/">/</button>
+
+            <button class="btn" data-key="7">7</button>
+            <button class="btn" data-key="8">8</button>
+            <button class="btn" data-key="9">9</button>
+            <button class="btn op" data-key="*">*</button>
+            
+            <button class="btn" data-key="4">4</button>
+            <button class="btn" data-key="5">5</button>
+            <button class="btn" data-key="6">6</button>
+            <button class="btn op" data-key="-">-</button>
+
+            <button class="btn" data-key="1">1</button>
+            <button class="btn" data-key="2">2</button>
+            <button class="btn" data-key="3">3</button>
+            <button class="btn op" data-key="+">+</button>
+
+            <button class="btn" data-key="0" style="grid-column: span 2;">0</button>
+            <button class="btn" data-key=".">.</button>
+            <button class="btn equals" data-action="calculate">=</button>
+        </div>
+        <button id="save-history" class="btn save-btn">Save History</button>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const display = document.getElementById('display');
+        const expressionInput = document.getElementById('expression-input');
+        const historyDisplay = document.getElementById('history');
+        const buttonsGrid = document.querySelector('.buttons-grid');
+        const saveButton = document.getElementById('save-history');
+
+        // --- State Variables ---
+        let currentInput = '0';
+        let previousInput = '';
+        let operator = null;
+        let shouldResetDisplay = false;
+        let calculationHistory = [];
+
+        // --- Core Functions ---
+        const updateDisplay = () => {
+            display.textContent = currentInput;
+        };
+
+        const updateHistory = () => {
+            historyDisplay.innerHTML = ''; // Clear current history view
+            // Reverse clone to show newest at bottom without altering original
+            [...calculationHistory].reverse().forEach(item => {
+                const p = document.createElement('div');
+                p.textContent = item;
+                historyDisplay.appendChild(p);
+            });
+        };
+        
+        const calculate = () => {
+            if (operator === null || shouldResetDisplay) return;
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+            if (isNaN(prev) || isNaN(current)) return;
+
+            let result;
+            switch(operator) {
+                case '+': result = prev + current; break;
+                case '-': result = prev - current; break;
+                case '*': result = prev * current; break;
+                case '/': result = current === 0 ? 'Error' : prev / current; break;
+                case '%': result = prev % current; break;
+                default: return;
+            }
+
+            const historyEntry = `${previousInput} ${operator} ${currentInput} = ${result}`;
+            calculationHistory.push(historyEntry);
+            
+            currentInput = String(result);
+            operator = null;
+            shouldResetDisplay = true;
+
+            updateDisplay();
+            updateHistory();
+        };
+
+        const handleExpressionInput = () => {
+            const expression = expressionInput.value;
+            if (!expression) return;
+
+            // Sanitize the expression to allow only numbers, operators, and parentheses.
+            // This is a basic security measure to prevent execution of arbitrary code.
+            const sanitizedExpression = expression.replace(/[^-()\d/*+.]/g, '');
+
+            if (sanitizedExpression !== expression) {
+                currentInput = 'Error: Invalid Chars';
+                updateDisplay();
+                expressionInput.value = '';
+                return;
+            }
+            
+            try {
+                // Using Function constructor is safer than eval() but still powerful.
+                const result = new Function('return ' + sanitizedExpression)();
+
+                if (isNaN(result) || !isFinite(result)) {
+                    throw new Error("Invalid calculation");
+                }
+
+                const historyEntry = `${expression} = ${result}`;
+                calculationHistory.push(historyEntry);
+                currentInput = String(result);
+
+                // Reset state similar to hitting equals
+                operator = null;
+                previousInput = '';
+                shouldResetDisplay = true;
+
+                updateDisplay();
+                updateHistory();
+            } catch (error) {
+                currentInput = 'Error';
+                updateDisplay();
+            } finally {
+                // Clear the input box after attempting calculation
+                expressionInput.value = '';
+            }
+        };
+
+        const handleNumber = (key) => {
+            expressionInput.value = ''; // Clear text input when using buttons
+            if (shouldResetDisplay) {
+                currentInput = '0';
+                shouldResetDisplay = false;
+            }
+            if (currentInput === '0' && key !== '.') {
+                currentInput = key;
+            } else {
+                if (key === '.' && currentInput.includes('.')) return;
+                currentInput += key;
+            }
+            updateDisplay();
+        };
+
+        const handleOperator = (key) => {
+            expressionInput.value = ''; // Clear text input when using buttons
+            if (operator !== null) {
+                calculate();
+            }
+            previousInput = currentInput;
+            operator = key;
+            shouldResetDisplay = true;
+        };
+        
+        const clearAll = () => {
+            currentInput = '0';
+            previousInput = '';
+            operator = null;
+            shouldResetDisplay = false;
+            updateDisplay();
+        };
+
+        const deleteLast = () => {
+            if (shouldResetDisplay) return;
+            currentInput = currentInput.slice(0, -1);
+            if (currentInput === '') {
+                currentInput = '0';
+            }
+            updateDisplay();
+        };
+
+        const saveHistoryToFile = () => {
+            const historyText = calculationHistory.join('\n');
+            const blob = new Blob([historyText], { type: 'text/plain' });
+            const anchor = document.createElement('a');
+            anchor.href = URL.createObjectURL(blob);
+            anchor.download = 'calculator-history.txt';
+            anchor.click();
+            URL.revokeObjectURL(anchor.href);
+        };
+
+
+        // --- Event Listeners ---
+        buttonsGrid.addEventListener('click', (e) => {
+            if (!e.target.matches('button')) return;
+            
+            const { key, action } = e.target.dataset;
+
+            if (key) {
+                if (['+', '-', '*', '/', '%'].includes(key)) {
+                    handleOperator(key);
+                } else {
+                    handleNumber(key);
+                }
+            }
+
+            if (e.key === 'Backspace' || e.key === 'Delete') {
+                // Prevent deleting from expression input when it's not focused
+                if (document.activeElement !== expressionInput) {
+                    deleteLast();
+                }
+            }
+        });
+
+        expressionInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault(); // Prevent form submission behavior
+                handleExpressionInput();
+            }
+        });
+
+        saveButton.addEventListener('click', saveHistoryToFile);
+
+        // --- Initial Call ---
+        updateDisplay();
+
+    </script>
+</body>
+</html>
+

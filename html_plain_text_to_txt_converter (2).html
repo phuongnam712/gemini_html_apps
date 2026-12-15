@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text File Editor & HTML Converter</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200" id="bodyElement">
+    <!-- Header Navbar -->
+    <header class="border-b border-slate-800 bg-slate-950/60 backdrop-blur px-6 py-4 sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-blue-500/10 rounded-lg border border-blue-500/20 text-blue-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+                        Text & HTML Editor
+                    </h1>
+                    <p class="text-xs text-slate-400">Import, clean, edit, and export plain text files</p>
+                </div>
+            </div>
+
+            <!-- Status Indicator Badge -->
+            <div id="statusToast" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300 transition-all opacity-0">
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="statusMessage">Ready</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
+        
+        <!-- Controls & Actions Toolbar -->
+        <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 bg-slate-800/40 border border-slate-800 rounded-2xl p-4 shadow-xl backdrop-blur">
+            
+            <!-- Left Group: File Import & Name -->
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Invisible file input -->
+                <input type="file" id="fileInput" accept=".txt,.html,.htm,.md,.csv,.log,text/plain" class="hidden" />
+                
+                <button 
+                    id="importBtn" 
+                    class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 border border-slate-700 hover:border-slate-600 text-slate-200 text-sm font-medium rounded-xl transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+                >
+                    <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span>Import .txt File</span>
+                </button>
+
+                <div class="h-6 w-px bg-slate-700 hidden sm:block"></div>
+
+                <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 py-1.5 focus-within:border-blue-500 transition-colors">
+                    <label for="filename" class="text-xs text-slate-400 font-medium">Name:</label>
+                    <input 
+                        type="text" 
+                        id="filename" 
+                        value="edited-document" 
+                        class="bg-transparent text-sm text-slate-200 focus:outline-none w-36 sm:w-48 font-mono"
+                        placeholder="filename"
+                    />
+                    <span class="text-xs text-slate-500 font-mono">.txt</span>
+                </div>
+            </div>
+
+            <!-- Right Group: Actions -->
+            <div class="flex flex-wrap items-center gap-3">
+                <button 
+                    id="clearBtn" 
+                    title="Clear content"
+                    class="px-3 py-2.5 bg-slate-800/60 hover:bg-rose-950/40 text-slate-400 hover:text-rose-300 border border-slate-700/60 hover:border-rose-800/50 text-sm font-medium rounded-xl transition-all flex items-center gap-1.5"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    <span class="hidden sm:inline">Clear</span>
+                </button>
+
+                <button 
+                    id="stripHtmlBtn" 
+                    class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 hover:border-slate-600 text-sm font-medium rounded-xl transition-all flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                    </svg>
+                    Strip HTML Tags
+                </button>
+
+                <button 
+                    id="downloadBtn" 
+                    class="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 active:opacity-90 text-white text-sm font-medium rounded-xl transition-all shadow-lg shadow-blue-500/20 flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Save as .txt File
+                </button>
+            </div>
+        </div>
+
+        <!-- Textarea Editor Area with Drag and Drop -->
+        <div id="dropZone" class="relative flex-1 flex flex-col bg-slate-800/20 border-2 border-dashed border-slate-800 rounded-2xl overflow-hidden transition-all duration-200 min-h-[450px]">
+            
+            <!-- Drag & Drop Overlay Indicator -->
+            <div id="dragOverlay" class="absolute inset-0 bg-blue-600/20 backdrop-blur-sm border-2 border-blue-400 rounded-2xl flex flex-col items-center justify-center gap-3 z-20 pointer-events-none opacity-0 transition-opacity">
+                <div class="p-4 bg-blue-500 rounded-full text-white shadow-lg">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                </div>
+                <p class="text-base font-semibold text-white">Drop your .txt file here to import</p>
+            </div>
+
+            <!-- Editor Header / Info Bar -->
+            <div class="bg-slate-800/60 px-5 py-3 border-b border-slate-800 flex flex-wrap justify-between items-center text-xs text-slate-400 gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 rounded-full bg-blue-400"></span>
+                    <span id="fileInfoText">Editing buffer (Drag & drop a file anytime)</span>
+                </div>
+                <div class="flex items-center gap-4 font-mono">
+                    <span id="wordCount">0 words</span>
+                    <span>•</span>
+                    <span id="charCount">0 characters</span>
+                    <span>•</span>
+                    <span id="lineCount">0 lines</span>
+                </div>
+            </div>
+
+            <!-- Editable Text Area -->
+            <textarea 
+                id="textContent" 
+                class="flex-1 w-full bg-transparent p-5 text-slate-200 font-mono text-sm resize-none focus:outline-none leading-relaxed selection:bg-blue-500/30"
+                placeholder="Click here to start typing, paste HTML or text, or click 'Import .txt File' above..."
+                spellcheck="false"
+            ></textarea>
+        </div>
+    </main>
+
+    <script>
+        // DOM Elements
+        const fileInput = document.getElementById('fileInput');
+        const importBtn = document.getElementById('importBtn');
+        const textContent = document.getElementById('textContent');
+        const filenameInput = document.getElementById('filename');
+        const stripHtmlBtn = document.getElementById('stripHtmlBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const charCount = document.getElementById('charCount');
+        const wordCount = document.getElementById('wordCount');
+        const lineCount = document.getElementById('lineCount');
+        const fileInfoText = document.getElementById('fileInfoText');
+        const dropZone = document.getElementById('dropZone');
+        const dragOverlay = document.getElementById('dragOverlay');
+        const statusToast = document.getElementById('statusToast');
+        const statusMessage = document.getElementById('statusMessage');
+        const statusDot = document.getElementById('statusDot');
+
+        let toastTimeout;
+
+        // Display status indicator toast
+        function showStatus(msg, type = 'success') {
+            clearTimeout(toastTimeout);
+            statusMessage.textContent = msg;
+            
+            if (type === 'success') {
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            } else if (type === 'warning') {
+                statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+            } else {
+                statusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+            }
+
+            statusToast.classList.remove('hidden');
+            setTimeout(() => {
+                statusToast.classList.remove('opacity-0');
+            }, 10);
+
+            toastTimeout = setTimeout(() => {
+                statusToast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        // Calculate and update stats (characters, words, lines)
+        function updateMetrics() {
+            const text = textContent.value;
+            const chars = text.length;
+            const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+            const lines = text === '' ? 0 : text.split('\n').length;
+
+            charCount.textContent = `${chars.toLocaleString()} character${chars === 1 ? '' : 's'}`;
+            wordCount.textContent = `${words.toLocaleString()} word${words === 1 ? '' : 's'}`;
+            lineCount.textContent = `${lines.toLocaleString()} line${lines === 1 ? '' : 's'}`;
+        }
+
+        textContent.addEventListener('input', updateMetrics);
+
+        // Import Button Trigger
+        importBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Handle File Selection via File Picker
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                readFile(file);
+            }
+        });
+
+        // Read File helper function
+        function readFile(file) {
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                textContent.value = e.target.result;
+                
+                // Extract filename without extension
+                const nameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+                filenameInput.value = nameWithoutExt || "imported-document";
+                
+                fileInfoText.textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                updateMetrics();
+                showStatus(`Imported "${file.name}" successfully`, 'success');
+            };
+
+            reader.onerror = () => {
+                showStatus("Failed to read file", 'error');
+            };
+
+            reader.readAsText(file);
+        }
+
+        // Drag and Drop listeners
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dragOverlay.classList.remove('opacity-0');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dragOverlay.classList.add('opacity-0');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+
+            if (files && files.length > 0) {
+                readFile(files[0]);
+            }
+        });
+
+        // Strip HTML Tags logic
+        stripHtmlBtn.addEventListener('click', () => {
+            const currentText = textContent.value;
+            if (!currentText.trim()) {
+                showStatus("Text area is empty", 'warning');
+                return;
+            }
+
+            // Parse HTML and get text content preserving basic breaks
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = currentText;
+            
+            // Cleaned text extraction
+            const cleanedText = tempDiv.textContent || tempDiv.innerText || '';
+            
+            if (cleanedText === currentText) {
+                showStatus("No HTML tags found to strip", 'warning');
+            } else {
+                textContent.value = cleanedText;
+                updateMetrics();
+                showStatus("HTML tags stripped successfully", 'success');
+            }
+        });
+
+        // Clear Content logic
+        clearBtn.addEventListener('click', () => {
+            if (textContent.value.length > 0) {
+                textContent.value = '';
+                updateMetrics();
+                fileInfoText.textContent = 'Editing buffer (Drag & drop a file anytime)';
+                showStatus("Text cleared", 'warning');
+            }
+        });
+
+        // Save / Download .txt File
+        downloadBtn.addEventListener('click', () => {
+            const text = textContent.value;
+            const rawFilename = filenameInput.value.trim() || 'document';
+            const filename = rawFilename.endsWith('.txt') ? rawFilename : `${rawFilename}.txt`;
+
+            // Create text blob
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+
+            // Cleanup URL and element
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showStatus(`Saved as "${filename}"`, 'success');
+        });
+
+        // Initialize metrics on page load
+        updateMetrics();
+    </script>
+</body>
+</html>

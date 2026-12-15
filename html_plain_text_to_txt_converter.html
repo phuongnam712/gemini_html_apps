@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Plain Text Converter & Saver</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
+    <header class="border-b border-slate-800 bg-slate-950/50 backdrop-blur px-6 py-4">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+                Text Saver & Converter
+            </h1>
+            <span class="text-xs text-slate-400 border border-slate-800 rounded-full px-3 py-1">HTML to TXT</span>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto p-6 flex flex-col gap-6">
+        <!-- Controls Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-800/50 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center gap-3">
+                <label for="filename" class="text-sm font-medium text-slate-300">File Name:</label>
+                <input 
+                    type="text" 
+                    id="filename" 
+                    value="document" 
+                    class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 w-44"
+                />
+                <span class="text-slate-400 text-sm font-mono">.txt</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button 
+                    id="stripHtmlBtn" 
+                    class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Strip HTML Tags
+                </button>
+                <button 
+                    id="downloadBtn" 
+                    class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-lg transition-colors shadow-lg shadow-blue-500/20 flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Save as .txt
+                </button>
+            </div>
+        </div>
+
+        <!-- Text Input Area -->
+        <div class="flex-1 flex flex-col bg-slate-800/30 border border-slate-800 rounded-xl overflow-hidden min-h-[400px]">
+            <div class="bg-slate-800/80 px-4 py-2 border-b border-slate-800 flex justify-between items-center text-xs text-slate-400">
+                <span>Enter or paste your text / HTML below</span>
+                <span id="charCount">0 characters</span>
+            </div>
+            <textarea 
+                id="textContent" 
+                class="flex-1 w-full bg-transparent p-4 text-slate-200 font-mono text-sm resize-none focus:outline-none leading-relaxed"
+                placeholder="Type your content or paste HTML here..."
+            ></textarea>
+        </div>
+    </main>
+
+    <script>
+        const textContent = document.getElementById('textContent');
+        const filenameInput = document.getElementById('filename');
+        const stripHtmlBtn = document.getElementById('stripHtmlBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const charCount = document.getElementById('charCount');
+
+        // Update character count
+        function updateCount() {
+            const length = textContent.value.length;
+            charCount.textContent = `${length.toLocaleString()} character${length === 1 ? '' : 's'}`;
+        }
+
+        textContent.addEventListener('input', updateCount);
+
+        // Strip HTML Tags function
+        stripHtmlBtn.addEventListener('click', () => {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = textContent.value;
+            textContent.value = tempDiv.textContent || tempDiv.innerText || '';
+            updateCount();
+        });
+
+        // Download plain text file
+        downloadBtn.addEventListener('click', () => {
+            const text = textContent.value;
+            const filename = (filenameInput.value.trim() || 'document') + '.txt';
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+
+            // Cleanup
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>

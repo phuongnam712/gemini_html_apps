@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PebbleNotes — Cozy Sticky Note Board</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Quicksand & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Quicksand', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FDFBF7',
+            paper: '#F7F3EB',
+            ink: '#3D3733',
+            muted: '#7D746D',
+          },
+          boxShadow: {
+            'note': '0 6px 16px -4px rgba(61, 55, 51, 0.08), 0 2px 6px -1px rgba(61, 55, 51, 0.04)',
+            'note-hover': '0 14px 28px -6px rgba(61, 55, 51, 0.13), 0 4px 10px -2px rgba(61, 55, 51, 0.06)',
+            'note-drag': '0 24px 44px -8px rgba(61, 55, 51, 0.24), 0 10px 18px -4px rgba(61, 55, 51, 0.12)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Subtle stationery dot-grid background */
+    body {
+      background-color: #FAF7F2;
+      background-image: radial-gradient(#E2DBD0 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+      color: #3D3733;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Fixed-width masonry/flex layout */
+    .notes-board {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 22px;
+    }
+
+    @media (min-width: 768px) {
+      .notes-board {
+        justify-content: flex-start;
+      }
+    }
+
+    /* Fixed width for every single note card */
+    .note-card {
+      width: 288px;
+      flex: 0 0 288px;
+      border-radius: 22px;
+      position: relative;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.2s ease;
+      touch-action: pan-y;
+    }
+
+    .note-card:hover {
+      transform: translateY(-3px);
+    }
+
+    /* Washi tape decorative strip at top center */
+    .washi-tape {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 74px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(2px);
+      border-left: 1px dashed rgba(61, 55, 51, 0.12);
+      border-right: 1px dashed rgba(61, 55, 51, 0.12);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Hold progress ring indicator around cursor/card */
+    @keyframes popWiggle {
+      0% { transform: scale(1) rotate(0deg); }
+      35% { transform: scale(1.05) rotate(-1.5deg); }
+      70% { transform: scale(1.04) rotate(1.5deg); }
+      100% { transform: scale(1.04) rotate(0.8deg); }
+    }
+
+    .note-card.drag-armed {
+      animation: popWiggle 0.32s ease-out forwards;
+      cursor: grab !important;
+      z-index: 40;
+      touch-action: none;
+    }
+
+    .note-card.is-dragging {
+      cursor: grabbing !important;
+      z-index: 9999 !important;
+      transition: none !important;
+      pointer-events: none;
+      opacity: 0.96;
+      touch-action: none;
+    }
+
+    /* Placeholder slot while dragging */
+    .note-placeholder {
+      width: 288px;
+      flex: 0 0 288px;
+      border-radius: 22px;
+      border: 2.5px dashed #C7BCB0;
+      background: rgba(235, 228, 218, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    /* Pastel Palette Themes */
+    .theme-butter {
+      background-color: #FFF7D6;
+      border: 1.5px solid #F2E3A4;
+    }
+    .theme-blush {
+      background-color: #FFE8EC;
+      border: 1.5px solid #F7CCD4;
+    }
+    .theme-mint {
+      background-color: #E4F7EC;
+      border: 1.5px solid #BEE6CF;
+    }
+    .theme-sky {
+      background-color: #E5F3FF;
+      border: 1.5px solid #C2E0FA;
+    }
+    .theme-lavender {
+      background-color: #F1EAFF;
+      border: 1.5px solid #D9C9FA;
+    }
+    .theme-peach {
+      background-color: #FFEDE0;
+      border: 1.5px solid #F7D3BA;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D8CFC4;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #BFB4A7;
+    }
+
+    /* Line clamping */
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-4 {
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Stationery Header -->
+  <header class="sticky top-0 z-30 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-[#EAE2D6]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-[#FFE39F] border border-[#EED082] flex items-center justify-center shadow-sm rotate-[-3deg]">
+          <i data-lucide="sticky-note" class="w-5 h-5 text-[#5E4B26]"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-xl tracking-tight text-ink leading-none">PebbleNotes</h1>
+          <p class="text-xs text-muted mt-0.5">Cozy link cards &amp; sticky thoughts</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Search + Export / Import JSON -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <!-- Quick Filter -->
+        <div class="relative hidden sm:block">
+          <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Filter notes..."
+            class="pl-9 pr-3 py-1.5 text-sm bg-white/80 border border-[#E4DDD2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E5C985] w-44 lg:w-56 transition"
+          />
+        </div>
+
+        <!-- Export JSON Button -->
+        <button
+          id="exportBtn"
+          type="button"
+          title="Export all notes as JSON"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-[#F5EFE6] text-ink border border-[#E2D9CC] shadow-xs transition cursor-pointer active:scale-95"
+        >
+          <i data-lucide="download" class="w-4 h-4 text-[#6B5E53]"></i>
+          <span>Export JSON</span>
+        </button>
+
+        <!-- Import JSON Button -->
+        <button
+          id="importBtn"
+          type="button"
+          title="Import notes from JSON file"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-[#F5EFE6] text-ink border border-[#E2D9CC] shadow-xs transition cursor-pointer active:scale-95"
+        >
+          <i data-lucide="upload" class="w-4 h-4 text-[#6B5E53]"></i>
+          <span>Import JSON</span>
+        </button>
+        <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Creator Bar: Quick Note or Link Fetcher -->
+    <section class="max-w-2xl mx-auto mb-8">
+      <div class="bg-white/95 rounded-3xl p-4 sm:p-5 shadow-note border border-[#E8E0D4]">
+        <div class="flex flex-col gap-3">
+          <!-- Title or URL Input -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <div id="inputIconWrap" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#D49B35]"></i>
+              </div>
+              <input
+                id="quickTitleOrUrl"
+                type="text"
+                placeholder="Paste a link (https://...) to fetch preview, or write a title..."
+                class="w-full pl-10 pr-4 py-2.5 text-sm bg-[#FAF7F2] border border-[#E6DFD3] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#E8C97A] focus:bg-white transition text-ink placeholder:text-[#9C9289]"
+              />
+            </div>
+
+            <!-- Fetch Link Button -->
+            <button
+              id="fetchLinkBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-display font-bold bg-[#E5F3FF] hover:bg-[#D4EAFF] text-[#28587B] border border-[#B9DCFA] transition cursor-pointer active:scale-95 shrink-0"
+            >
+              <i id="fetchBtnIcon" data-lucide="link-2" class="w-4 h-4"></i>
+              <i id="fetchBtnSpinner" data-lucide="loader-2" class="w-4 h-4 animate-spin hidden"></i>
+              <span id="fetchBtnLabel">Fetch Link</span>
+            </button>
+          </div>
+
+          <!-- Optional Note Body -->
+          <textarea
+            id="quickBody"
+            rows="2"
+            placeholder="Jot down a cozy thought, reminder, or personal note..."
+            class="w-full px-4 py-2.5 text-sm bg-[#FAF7F2] border border-[#E6DFD3] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#E8C97A] focus:bg-white transition text-ink placeholder:text-[#9C9289] resize-none"
+          ></textarea>
+
+          <!-- Bottom Bar: Pastel Swatches + Add Note Button -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <!-- Pastel Color Picker -->
+            <div class="flex items-center gap-2" role="radiogroup" aria-label="Choose note color">
+              <span class="text-xs font-medium text-muted mr-1">Color:</span>
+              <button type="button" data-color="butter" class="color-swatch w-6 h-6 rounded-full bg-[#FFF0B3] border-2 border-[#3D3733] scale-110 transition cursor-pointer" title="Buttercream"></button>
+              <button type="button" data-color="blush" class="color-swatch w-6 h-6 rounded-full bg-[#FFD6DE] border border-[#E6B5C0] transition cursor-pointer" title="Blush Pink"></button>
+              <button type="button" data-color="mint" class="color-swatch w-6 h-6 rounded-full bg-[#CCF0DC] border border-[#A6D9BD] transition cursor-pointer" title="Mint Matcha"></button>
+              <button type="button" data-color="sky" class="color-swatch w-6 h-6 rounded-full bg-[#D1E9FF] border border-[#A8CEF2] transition cursor-pointer" title="Sky Blue"></button>
+              <button type="button" data-color="lavender" class="color-swatch w-6 h-6 rounded-full bg-[#E5D9FF] border border-[#C6B3F2] transition cursor-pointer" title="Lavender"></button>
+              <button type="button" data-color="peach" class="color-swatch w-6 h-6 rounded-full bg-[#FFE0CC] border border-[#EDC0A3] transition cursor-pointer" title="Warm Peach"></button>
+            </div>
+
+            <!-- Add Note Action -->
+            <button
+              id="addNoteBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-5 py-2 rounded-2xl text-sm font-display font-bold bg-[#3D3733] hover:bg-[#2B2623] text-[#FAF7F2] shadow-sm transition cursor-pointer active:scale-95"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Note</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Interaction Hint Banner -->
+      <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 mt-3 text-xs text-muted">
+        <span class="inline-flex items-center gap-1.5">
+          <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-[#B58938]"></i>
+          Click a note to edit
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <i data-lucide="hand" class="w-3.5 h-3.5 text-[#4B7FA3]"></i>
+          Press &amp; hold <strong>0.5s</strong> for hand tool to drag &amp; reorder
+        </span>
+      </div>
+    </section>
+
+    <!-- Fixed-Width Notes Board -->
+    <section id="notesBoard" class="notes-board pb-16" aria-label="Sticky notes board">
+      <!-- Cards are rendered dynamically here -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-16 px-4">
+      <div class="w-16 h-16 rounded-3xl bg-[#FFF3C4] border border-[#EED98B] flex items-center justify-center mb-4 shadow-sm">
+        <i data-lucide="feather" class="w-8 h-8 text-[#7C6226]"></i>
+      </div>
+      <h2 class="font-display font-bold text-lg text-ink">Your board is peaceful &amp; empty</h2>
+      <p class="text-sm text-muted max-w-sm mt-1">
+        Create a cozy sticky note above or paste an internet URL to clip a cute preview card!
+      </p>
+    </div>
+  </main>
+
+  <!-- Edit Note Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#2E2925]/40 backdrop-blur-xs">
+    <div id="editModalCard" class="w-full max-w-md rounded-3xl p-6 shadow-2xl border transition-all transform scale-95 opacity-0 theme-butter">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="pencil" class="w-4 h-4 text-ink/70"></i>
+          <h3 class="font-display font-bold text-lg text-ink">Edit Note</h3>
+        </div>
+        <button id="closeEditModalBtn" type="button" class="p-2 rounded-xl hover:bg-black/5 text-ink/70 transition cursor-pointer" title="Close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <!-- Title -->
+        <div>
+          <label class="block text-xs font-semibold text-ink/75 mb-1">Title</label>
+          <input
+            id="editTitle"
+            type="text"
+            placeholder="Note title..."
+            class="w-full px-3.5 py-2 text-sm font-semibold bg-white/80 border border-black/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/20 text-ink"
+          />
+        </div>
+
+        <!-- Body / Description -->
+        <div>
+          <label class="block text-xs font-semibold text-ink/75 mb-1">Content / Description</label>
+          <textarea
+            id="editBody"
+            rows="4"
+            placeholder="Write your thoughts..."
+            class="w-full px-3.5 py-2 text-sm bg-white/80 border border-black/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/20 text-ink resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Link URL (Optional) + Refresh Preview button -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-ink/75">Link URL (optional)</label>
+            <button
+              id="refreshPreviewBtn"
+              type="button"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-display font-bold bg-white/80 hover:bg-white text-ink/80 border border-black/10 transition cursor-pointer"
+              title="Re-fetch title, description & preview image from URL"
+            >
+              <i id="refreshPreviewIcon" data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span id="refreshPreviewLabel">Refresh Preview</span>
+            </button>
+          </div>
+          <input
+            id="editUrl"
+            type="url"
+            placeholder="https://example.com"
+            class="w-full px-3.5 py-2 text-xs bg-white/80 border border-black/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/20 text-ink"
+          />
+        </div>
+
+        <!-- Preview Image URL (Optional) -->
+        <div>
+          <label class="block text-xs font-semibold text-ink/75 mb-1">Preview Image URL (optional)</label>
+          <input
+            id="editImage"
+            type="url"
+            placeholder="https://example.com/image.jpg"
+            class="w-full px-3.5 py-2 text-xs bg-white/80 border border-black/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/20 text-ink"
+          />
+        </div>
+
+        <!-- Color Picker -->
+        <div>
+          <label class="block text-xs font-semibold text-ink/75 mb-1.5">Card Color</label>
+          <div id="editColorSwatches" class="flex items-center gap-2.5">
+            <button type="button" data-color="butter" class="edit-swatch w-7 h-7 rounded-full bg-[#FFF0B3] border border-black/20 cursor-pointer transition"></button>
+            <button type="button" data-color="blush" class="edit-swatch w-7 h-7 rounded-full bg-[#FFD6DE] border border-black/20 cursor-pointer transition"></button>
+            <button type="button" data-color="mint" class="edit-swatch w-7 h-7 rounded-full bg-[#CCF0DC] border border-black/20 cursor-pointer transition"></button>
+            <button type="button" data-color="sky" class="edit-swatch w-7 h-7 rounded-full bg-[#D1E9FF] border border-black/20 cursor-pointer transition"></button>
+            <button type="button" data-color="lavender" class="edit-swatch w-7 h-7 rounded-full bg-[#E5D9FF] border border-black/20 cursor-pointer transition"></button>
+            <button type="button" data-color="peach" class="edit-swatch w-7 h-7 rounded-full bg-[#FFE0CC] border border-black/20 cursor-pointer transition"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-between gap-3 mt-6 pt-3 border-t border-black/10">
+        <button
+          id="modalDeleteBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-500/10 transition cursor-pointer"
+        >
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Delete</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="cancelEditBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-ink/75 hover:bg-black/5 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            id="saveEditBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-display font-bold bg-[#3D3733] hover:bg-[#26221F] text-white shadow-sm transition cursor-pointer"
+          >
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notification (with optional Undo button) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * PebbleNotes — Cozy Sticky Note & Link Clipper App
+     * Features:
+     * - Fixed-width pastel sticky notes (288px)
+     * - Fast parallel link metadata fetcher (`Promise.any` race with 4000ms AbortController timeouts)
+     * - Anti-hotlink `no-referrer` images + automatic webpage screenshot fallbacks
+     * - In-memory metadata cache for instant repeat fetches
+     * - Click to edit modal with "Refresh Preview" action
+     * - 0.5s (500ms) hold-to-drag hand tool for smooth rearranging
+     * - Delete button with trash icon + Undo toast
+     * - Export & Import JSON + localStorage persistence
+     */
+
+    const STORAGE_KEY = 'pebblenotes_v1_data';
+    const HOLD_DELAY_MS = 500; // Exact 0.5s delay to activate hand tool
+    const FETCH_TIMEOUT_MS = 4000; // Strict 4s timeout per parallel provider
+
+    // In-memory cache for instant repeat link lookups
+    const metadataCache = new Map();
+
+    // Default cozy starter notes
+    const DEFAULT_NOTES = [
+      {
+        id: 'note-1',
+        title: 'Morning Matcha & Reading List',
+        body: 'Slow down with a warm cup of oat milk matcha. Finish reading two chapters before checking messages today.',
+        url: '',
+        image: '',
+        domain: '',
+        color: 'mint',
+        createdAt: Date.now() - 300000
+      },
+      {
+        id: 'note-2',
+        title: 'Studio Ghibli — Official Website',
+        body: 'Explore the whimsical worlds, filmography, and art exhibitions of Studio Ghibli.',
+        url: 'https://www.ghibli.jp',
+        image: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80',
+        domain: 'ghibli.jp',
+        color: 'butter',
+        createdAt: Date.now() - 200000
+      },
+      {
+        id: 'note-3',
+        title: 'Cozy Desk Setup Inspiration',
+        body: 'Warm desk lamp, wooden wrist rest, ceramic mug, and pastel sticky notes arranged neatly.',
+        url: 'https://unsplash.com',
+        image: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=600&q=80',
+        domain: 'unsplash.com',
+        color: 'blush',
+        createdAt: Date.now() - 100000
+      }
+    ];
+
+    // Application State
+    let notes = [];
+    let selectedCreateColor = 'butter';
+    let editingNoteId = null;
+    let editingColor = 'butter';
+    let searchQuery = '';
+    let lastDeletedNote = null;
+    let lastDeletedIndex = -1;
+
+    // DOM Elements
+    const notesBoard = document.getElementById('notesBoard');
+    const emptyState = document.getElementById('emptyState');
+    const quickTitleOrUrl = document.getElementById('quickTitleOrUrl');
+    const quickBody = document.getElementById('quickBody');
+    const fetchLinkBtn = document.getElementById('fetchLinkBtn');
+    const fetchBtnIcon = document.getElementById('fetchBtnIcon');
+    const fetchBtnSpinner = document.getElementById('fetchBtnSpinner');
+    const fetchBtnLabel = document.getElementById('fetchBtnLabel');
+    const addNoteBtn = document.getElementById('addNoteBtn');
+    const searchInput = document.getElementById('searchInput');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFileInput = document.getElementById('importFileInput');
+
+    // Edit Modal Elements
+    const editModal = document.getElementById('editModal');
+    const editModalCard = document.getElementById('editModalCard');
+    const editTitle = document.getElementById('editTitle');
+    const editBody = document.getElementById('editBody');
+    const editUrl = document.getElementById('editUrl');
+    const editImage = document.getElementById('editImage');
+    const refreshPreviewBtn = document.getElementById('refreshPreviewBtn');
+    const refreshPreviewIcon = document.getElementById('refreshPreviewIcon');
+    const refreshPreviewLabel = document.getElementById('refreshPreviewLabel');
+    const saveEditBtn = document.getElementById('saveEditBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+    const modalDeleteBtn = document.getElementById('modalDeleteBtn');
+
+    // Initialize Application
+    function init() {
+      loadNotes();
+      setupColorPickers();
+      setupEventListeners();
+      renderNotes();
+      lucide.createIcons();
+    }
+
+    // Load notes from localStorage or seed defaults
+    function loadNotes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            notes = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not read notes from localStorage:', err);
+      }
+      notes = [...DEFAULT_NOTES];
+      saveNotes();
+    }
+
+    // Save notes to localStorage
+    function saveNotes() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      } catch (err) {
+        console.warn('Could not save notes to localStorage:', err);
+      }
+    }
+
+    // Helper: Detect if string looks like an internet URL
+    function extractValidUrl(input) {
+      const trimmed = input.trim();
+      if (!trimmed) return null;
+      const candidate = /^https?:\/\//i.test(trimmed)
+        ? trimmed
+        : (/^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+([\/?#].*)?$/.test(trimmed) ? `https://${trimmed}` : null);
+      if (!candidate) return null;
+      try {
+        const u = new URL(candidate);
+        return u.href;
+      } catch {
+        return null;
+      }
+    }
+
+    function getDomainFromUrl(urlStr) {
+      try {
+        return new URL(urlStr).hostname.replace(/^www\./, '');
+      } catch {
+        return '';
+      }
+    }
+
+    // Resolve relative URLs cleanly against the page's base URL
+    function resolveAssetUrl(rawUrl, baseUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return '';
+      const trimmed = rawUrl.trim();
+      if (!trimmed || trimmed.startsWith('data:')) return '';
+      try {
+        const resolved = new URL(trimmed, baseUrl).href;
+        return /^https?:\/\//i.test(resolved) ? resolved : '';
+      } catch {
+        return '';
+      }
+    }
+
+    // Reliable live webpage screenshot thumbnail URLs (primary + secondary fallback)
+    function getScreenshotUrls(targetUrl) {
+      return {
+        primary: `https://s0.wp.com/mshots/v1/${encodeURIComponent(targetUrl)}?w=600`,
+        secondary: `https://image.thum.io/get/width/600/crop/400/noanimate/${targetUrl}`
+      };
+    }
+
+    // Fetch wrapper with strict AbortController timeout
+    async function fetchWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS, externalSignal = null) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+      const onExternalAbort = () => controller.abort();
+      if (externalSignal) {
+        if (externalSignal.aborted) {
+          clearTimeout(timer);
+          throw new DOMException('Aborted', 'AbortError');
+        }
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+        if (externalSignal) {
+          externalSignal.removeEventListener('abort', onExternalAbort);
+        }
+      }
+    }
+
+    // Parse raw HTML string for OpenGraph, Twitter Card, image_src, or first large <img>
+    function extractMetadataFromHtml(htmlString, targetUrl, domain) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlString, 'text/html');
+
+      const getMeta = (selectors) => {
+        for (const selector of selectors) {
+          const el = doc.querySelector(selector);
+          if (el) {
+            const val = (el.getAttribute('content') || el.getAttribute('href') || '').trim();
+            if (val) return val;
+          }
+        }
+        return '';
+      };
+
+      const title =
+        getMeta([
+          'meta[property="og:title"]',
+          'meta[name="twitter:title"]',
+          'meta[property="twitter:title"]'
+        ]) ||
+        (doc.querySelector('title') ? doc.querySelector('title').textContent.trim() : '');
+
+      const description = getMeta([
+        'meta[property="og:description"]',
+        'meta[name="twitter:description"]',
+        'meta[property="twitter:description"]',
+        'meta[name="description"]'
+      ]);
+
+      let rawImage = getMeta([
+        'meta[property="og:image:secure_url"]',
+        'meta[property="og:image"]',
+        'meta[name="twitter:image"]',
+        'meta[name="twitter:image:src"]',
+        'meta[property="twitter:image"]',
+        'link[rel="image_src"]'
+      ]);
+
+      // Fallback: look for the first substantive <img> in the document if no OG image is set
+      if (!rawImage) {
+        const imgs = Array.from(doc.querySelectorAll('img'));
+        for (const img of imgs) {
+          const src =
+            img.getAttribute('src') ||
+            img.getAttribute('data-src') ||
+            img.getAttribute('data-lazy-src') ||
+            '';
+          if (!src || src.startsWith('data:')) continue;
+          const lower = src.toLowerCase();
+          if (lower.includes('pixel') || lower.includes('tracker') || lower.includes('spacer') || lower.endsWith('.svg')) {
+            continue;
+          }
+          const w = parseInt(img.getAttribute('width') || '0', 10);
+          const h = parseInt(img.getAttribute('height') || '0', 10);
+          if ((w && w < 120) || (h && h < 80)) continue;
+
+          rawImage = src;
+          break;
+        }
+      }
+
+      const image = resolveAssetUrl(rawImage, targetUrl);
+
+      if (!title && !description && !image) {
+        throw new Error('No meaningful metadata extracted from HTML');
+      }
+
+      return {
+        title: title || domain || targetUrl,
+        description: description || '',
+        image,
+        domain,
+        url: targetUrl,
+        hasRichData: Boolean(title || image)
+      };
+    }
+
+    /**
+     * Fast Parallel Link Metadata Fetcher
+     * Fires Microlink, JsonLink, CorsProxy, and AllOrigins Raw concurrently with 4000ms timeouts.
+     * Whichever responds first with valid data wins immediately and aborts slower requests!
+     */
+    async function fetchLinkMetadata(targetUrl, bypassCache = false) {
+      const normalizedUrl = targetUrl.trim();
+      if (!bypassCache && metadataCache.has(normalizedUrl)) {
+        return { ...metadataCache.get(normalizedUrl) };
+      }
+
+      const domain = getDomainFromUrl(normalizedUrl);
+      const raceController = new AbortController();
+
+      // Source A: Microlink API
+      const fetchMicrolink = async () => {
+        const endpoint = `https://api.microlink.io/?url=${encodeURIComponent(normalizedUrl)}`;
+        const res = await fetchWithTimeout(endpoint, FETCH_TIMEOUT_MS, raceController.signal);
+        if (!res.ok) throw new Error('Microlink HTTP error');
+        const json = await res.json();
+        if (!json || json.status !== 'success' || !json.data) {
+          throw new Error('Microlink invalid payload');
+        }
+        const d = json.data;
+        const title = (d.title || '').trim();
+        const description = (d.description || '').trim();
+        const rawImage =
+          (d.image && d.image.url) ||
+          (d.screenshot && d.screenshot.url) ||
+          (d.logo && d.logo.url) ||
+          '';
+        const image = resolveAssetUrl(rawImage, normalizedUrl);
+
+        if (!title && !description && !image) {
+          throw new Error('Microlink empty metadata');
+        }
+
+        return {
+          title: title || domain || normalizedUrl,
+          description,
+          image,
+          domain,
+          url: normalizedUrl,
+          hasRichData: Boolean(title || image)
+        };
+      };
+
+      // Source B: JsonLink OpenGraph Extractor
+      const fetchJsonLink = async () => {
+        const endpoint = `https://jsonlink.io/api/extract?url=${encodeURIComponent(normalizedUrl)}`;
+        const res = await fetchWithTimeout(endpoint, FETCH_TIMEOUT_MS, raceController.signal);
+        if (!res.ok) throw new Error('JsonLink HTTP error');
+        const d = await res.json();
+        const title = (d.title || '').trim();
+        const description = (d.description || '').trim();
+        const rawImage = Array.isArray(d.images) && d.images.length > 0 ? d.images[0] : '';
+        const image = resolveAssetUrl(rawImage, normalizedUrl);
+
+        if (!title && !description && !image) {
+          throw new Error('JsonLink empty metadata');
+        }
+
+        return {
+          title: title || domain || normalizedUrl,
+          description,
+          image,
+          domain,
+          url: normalizedUrl,
+          hasRichData: Boolean(title || image)
+        };
+      };
+
+      // Source C1: CorsProxy.io HTML scrape
+      const fetchCorsProxyHtml = async () => {
+        const endpoint = `https://corsproxy.io/?${encodeURIComponent(normalizedUrl)}`;
+        const res = await fetchWithTimeout(endpoint, FETCH_TIMEOUT_MS, raceController.signal);
+        if (!res.ok) throw new Error('CorsProxy HTTP error');
+        const html = await res.text();
+        if (!html || html.length < 40) throw new Error('CorsProxy empty HTML');
+        return extractMetadataFromHtml(html, normalizedUrl, domain);
+      };
+
+      // Source C2: AllOrigins Raw HTML scrape
+      const fetchAllOriginsHtml = async () => {
+        const endpoint = `https://api.allorigins.win/raw?url=${encodeURIComponent(normalizedUrl)}`;
+        const res = await fetchWithTimeout(endpoint, FETCH_TIMEOUT_MS, raceController.signal);
+        if (!res.ok) throw new Error('AllOrigins HTTP error');
+        const html = await res.text();
+        if (!html || html.length < 40) throw new Error('AllOrigins empty HTML');
+        return extractMetadataFromHtml(html, normalizedUrl, domain);
+      };
+
+      // Wrap each source so it prefers results that actually contain a title or image
+      const wrapQualityCheck = (promiseFn) =>
+        promiseFn().then((result) => {
+          if (!result || (!result.title && !result.image)) {
+            throw new Error('Insufficient metadata');
+          }
+          return result;
+        });
+
+      let winner = null;
+      try {
+        winner = await Promise.any([
+          wrapQualityCheck(fetchMicrolink),
+          wrapQualityCheck(fetchJsonLink),
+          wrapQualityCheck(fetchCorsProxyHtml),
+          wrapQualityCheck(fetchAllOriginsHtml)
+        ]);
+        // Cancel remaining slower requests as soon as the fastest source succeeds
+        raceController.abort();
+      } catch {
+        raceController.abort();
+      }
+
+      const screenshots = getScreenshotUrls(normalizedUrl);
+      const finalResult = winner
+        ? {
+            title: winner.title || domain || 'Saved Link',
+            description: winner.description || '',
+            image: winner.image || screenshots.primary,
+            domain,
+            url: normalizedUrl
+          }
+        : {
+            title: domain || 'Saved Link',
+            description: 'Bookmarked link card — click to add your own notes or summary.',
+            image: screenshots.primary,
+            domain,
+            url: normalizedUrl
+          };
+
+      metadataCache.set(normalizedUrl, finalResult);
+      return { ...finalResult };
+    }
+
+    // Helper to toggle Fetch Button loading spinner state
+    function setFetchButtonLoading(isLoading) {
+      fetchLinkBtn.disabled = isLoading;
+      if (isLoading) {
+        fetchBtnLabel.textContent = 'Fetching...';
+        fetchBtnIcon.classList.add('hidden');
+        fetchBtnSpinner.classList.remove('hidden');
+        fetchLinkBtn.classList.add('opacity-80');
+      } else {
+        fetchBtnLabel.textContent = 'Fetch Link';
+        fetchBtnIcon.classList.remove('hidden');
+        fetchBtnSpinner.classList.add('hidden');
+        fetchLinkBtn.classList.remove('opacity-80');
+      }
+    }
+
+    // Handle "Fetch Link" button click
+    async function handleFetchLink() {
+      const rawInput = quickTitleOrUrl.value.trim();
+      const validUrl = extractValidUrl(rawInput);
+
+      if (!validUrl) {
+        showToast('Please paste a valid internet link (e.g., https://...)', 'warning');
+        quickTitleOrUrl.focus();
+        return;
+      }
+
+      setFetchButtonLoading(true);
+
+      try {
+        const meta = await fetchLinkMetadata(validUrl);
+        const userThought = quickBody.value.trim();
+        const combinedBody = userThought
+          ? `${userThought}${meta.description ? '\n\n' + meta.description : ''}`
+          : meta.description;
+
+        const newNote = {
+          id: 'note-' + Date.now(),
+          title: meta.title || meta.domain,
+          body: combinedBody,
+          url: meta.url,
+          image: meta.image,
+          domain: meta.domain,
+          color: selectedCreateColor,
+          createdAt: Date.now()
+        };
+
+        notes.unshift(newNote);
+        saveNotes();
+        renderNotes();
+
+        quickTitleOrUrl.value = '';
+        quickBody.value = '';
+        showToast('Cute link card created!', 'success');
+      } finally {
+        setFetchButtonLoading(false);
+      }
+    }
+
+    // Handle standard "Add Note" button click (auto-detects URL if pasted!)
+    async function handleAddNote() {
+      const titleInput = quickTitleOrUrl.value.trim();
+      const bodyInput = quickBody.value.trim();
+
+      if (!titleInput && !bodyInput) {
+        showToast('Write a quick note or paste a link first!', 'warning');
+        quickTitleOrUrl.focus();
+        return;
+      }
+
+      // If the user pasted a standalone URL in the top box and clicked Add Note, fetch it automatically!
+      const detectedUrl = extractValidUrl(titleInput);
+      if (detectedUrl) {
+        await handleFetchLink();
+        return;
+      }
+
+      const newNote = {
+        id: 'note-' + Date.now(),
+        title: titleInput || 'Untitled Note',
+        body: bodyInput,
+        url: '',
+        image: '',
+        domain: '',
+        color: selectedCreateColor,
+        createdAt: Date.now()
+      };
+
+      notes.unshift(newNote);
+      saveNotes();
+      renderNotes();
+
+      quickTitleOrUrl.value = '';
+      quickBody.value = '';
+      showToast('Added a cozy note!', 'success');
+    }
+
+    // Render all notes onto the fixed-width masonry/flex board
+    function renderNotes() {
+      notesBoard.innerHTML = '';
+
+      const filtered = notes.filter((note) => {
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return (
+          (note.title && note.title.toLowerCase().includes(q)) ||
+          (note.body && note.body.toLowerCase().includes(q)) ||
+          (note.domain && note.domain.toLowerCase().includes(q))
+        );
+      });
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+      } else {
+        emptyState.classList.add('hidden');
+        emptyState.classList.remove('flex');
+      }
+
+      filtered.forEach((note) => {
+        const card = createNoteCardElement(note);
+        notesBoard.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    // Construct a single fixed-width note card element
+    function createNoteCardElement(note) {
+      const card = document.createElement('article');
+      card.className = `note-card theme-${note.color || 'butter'} shadow-note hover:shadow-note-hover p-4 flex flex-col gap-2.5 cursor-pointer group`;
+      card.dataset.id = note.id;
+
+      // Decorative washi tape at the top
+      const tape = document.createElement('div');
+      tape.className = 'washi-tape';
+      card.appendChild(tape);
+
+      // Hand Tool Active Badge (shown when held >= 0.5s)
+      const handBadge = document.createElement('div');
+      handBadge.className = 'hand-badge hidden absolute -top-3 left-3 z-20 items-center gap-1 px-2.5 py-1 rounded-full bg-[#3D3733] text-white text-[11px] font-display font-bold shadow-md pointer-events-none';
+      handBadge.innerHTML = `<i data-lucide="hand" class="w-3 h-3 text-[#FFE082]"></i><span>Drag to move</span>`;
+      card.appendChild(handBadge);
+
+      // Top-right Delete Trash Button
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.title = 'Delete note';
+      deleteBtn.setAttribute('aria-label', 'Delete note');
+      deleteBtn.className = 'delete-btn absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-xl bg-white/85 hover:bg-rose-500 text-ink/70 hover:text-white border border-black/10 shadow-xs flex items-center justify-center opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition cursor-pointer';
+      deleteBtn.innerHTML = `<i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>`;
+
+      deleteBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation(); // Prevent triggering hold-to-drag
+      });
+      deleteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteNoteById(note.id);
+      });
+      card.appendChild(deleteBtn);
+
+      // Preview Image: Render if `note.image` exists OR if `note.url` exists (auto-fallback to live screenshot)
+      const initialImageSrc = note.image || (note.url ? getScreenshotUrls(note.url).primary : '');
+      if (initialImageSrc) {
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'w-full h-36 rounded-2xl overflow-hidden bg-white/60 border border-black/5 mt-1 shrink-0 relative';
+
+        const img = document.createElement('img');
+        // Bypass hotlink referrer blocks from Substack, Medium, GitHub, Reddit, X, news sites, etc.
+        img.referrerPolicy = 'no-referrer';
+        img.src = initialImageSrc;
+        img.alt = note.title || 'Link preview';
+        img.loading = 'lazy';
+        img.draggable = false;
+        img.className = 'w-full h-full object-cover transition duration-300 group-hover:scale-[1.03]';
+
+        // Multi-tier automatic fallback chain if the primary image fails to load
+        let fallbackStep = 0;
+        img.onerror = () => {
+          if (note.url) {
+            const shots = getScreenshotUrls(note.url);
+            if (fallbackStep === 0 && img.src !== shots.primary) {
+              fallbackStep = 1;
+              img.src = shots.primary;
+              note.image = shots.primary;
+              saveNotes();
+              return;
+            }
+            if (fallbackStep <= 1 && img.src !== shots.secondary) {
+              fallbackStep = 2;
+              img.src = shots.secondary;
+              note.image = shots.secondary;
+              saveNotes();
+              return;
+            }
+          }
+          imgWrap.remove();
+        };
+
+        imgWrap.appendChild(img);
+        card.appendChild(imgWrap);
+      }
+
+      // Note Title
+      if (note.title) {
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'font-display font-bold text-[16px] leading-snug text-ink pr-7 break-words';
+        titleEl.textContent = note.title;
+        card.appendChild(titleEl);
+      }
+
+      // Brief Content / Body
+      if (note.body) {
+        const bodyEl = document.createElement('p');
+        bodyEl.className = 'text-[13.5px] leading-relaxed text-ink/80 whitespace-pre-line break-words line-clamp-4';
+        bodyEl.textContent = note.body;
+        card.appendChild(bodyEl);
+      }
+
+      // Domain Link Pill Footer (if note has an internet link)
+      if (note.url) {
+        const footer = document.createElement('div');
+        footer.className = 'pt-1 mt-auto flex items-center justify-between gap-2';
+
+        const linkPill = document.createElement('a');
+        linkPill.href = note.url;
+        linkPill.target = '_blank';
+        linkPill.rel = 'noopener noreferrer';
+        linkPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/75 hover:bg-white text-xs font-medium text-ink/85 border border-black/10 max-w-full truncate transition';
+        linkPill.innerHTML = `
+          <i data-lucide="external-link" class="w-3 h-3 shrink-0 text-ink/60"></i>
+          <span class="truncate">${escapeHtml(note.domain || getDomainFromUrl(note.url) || 'Open Link')}</span>
+        `;
+
+        // Stop card click/drag when clicking external link
+        linkPill.addEventListener('pointerdown', (e) => e.stopPropagation());
+        linkPill.addEventListener('click', (e) => e.stopPropagation());
+
+        footer.appendChild(linkPill);
+        card.appendChild(footer);
+      }
+
+      // Attach 0.5s Hold-to-Drag & Click-to-Edit Pointer Interaction
+      attachCardInteraction(card, note);
+
+      return card;
+    }
+
+    /**
+     * Core Interaction Controller:
+     * - Press & hold for 0.5s (500ms) -> Activates hand tool (grab/grabbing) & live drag reordering
+     * - Release before 0.5s -> Opens Click-to-Edit modal
+     */
+    function attachCardInteraction(card, note) {
+      let holdTimer = null;
+      let isDragArmed = false;
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let offsetX = 0;
+      let offsetY = 0;
+      let placeholder = null;
+      let pointerId = null;
+
+      const clearHoldTimer = () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      };
+
+      const startDragMode = (clientX, clientY) => {
+        isDragArmed = true;
+        isDragging = true;
+
+        // Subtle haptic feedback on supported mobile devices
+        if (navigator.vibrate) {
+          navigator.vibrate(25);
+        }
+
+        const rect = card.getBoundingClientRect();
+        offsetX = clientX - rect.left;
+        offsetY = clientY - rect.top;
+
+        // Create dashed placeholder in the board flow
+        placeholder = document.createElement('div');
+        placeholder.className = 'note-placeholder';
+        placeholder.style.height = `${rect.height}px`;
+        card.parentNode.insertBefore(placeholder, card);
+
+        // Lift card into fixed floating coordinates
+        card.classList.add('drag-armed', 'is-dragging', 'shadow-note-drag');
+        const handBadge = card.querySelector('.hand-badge');
+        if (handBadge) {
+          handBadge.classList.remove('hidden');
+          handBadge.classList.add('inline-flex');
+        }
+
+        document.body.style.cursor = 'grabbing';
+
+        card.style.position = 'fixed';
+        card.style.left = `${rect.left}px`;
+        card.style.top = `${rect.top}px`;
+        card.style.width = `${rect.width}px`;
+        card.style.margin = '0';
+        card.style.transform = 'scale(1.04) rotate(1.5deg)';
+      };
+
+      const updateDragPosition = (clientX, clientY) => {
+        if (!isDragging) return;
+
+        card.style.left = `${clientX - offsetX}px`;
+        card.style.top = `${clientY - offsetY}px`;
+
+        // Find the sibling note card currently under the pointer
+        const siblings = Array.from(notesBoard.querySelectorAll('.note-card:not(.is-dragging)'));
+        for (const sibling of siblings) {
+          const box = sibling.getBoundingClientRect();
+          const withinX = clientX >= box.left && clientX <= box.right;
+          const withinY = clientY >= box.top && clientY <= box.bottom;
+
+          if (withinX && withinY) {
+            const midX = box.left + box.width / 2;
+            const midY = box.top + box.height / 2;
+            const insertAfter = clientY > midY + 25 || (Math.abs(clientY - midY) <= 25 && clientX > midX);
+
+            if (insertAfter) {
+              if (sibling.nextSibling !== placeholder) {
+                notesBoard.insertBefore(placeholder, sibling.nextSibling);
+              }
+            } else {
+              if (sibling !== placeholder.nextSibling) {
+                notesBoard.insertBefore(placeholder, sibling);
+              }
+            }
+            break;
+          }
+        }
+      };
+
+      const finishInteraction = (wasCancelled = false) => {
+        clearHoldTimer();
+        document.body.style.cursor = '';
+
+        if (isDragging) {
+          // Snap card back into placeholder slot
+          card.classList.remove('drag-armed', 'is-dragging', 'shadow-note-drag');
+          const handBadge = card.querySelector('.hand-badge');
+          if (handBadge) {
+            handBadge.classList.add('hidden');
+            handBadge.classList.remove('inline-flex');
+          }
+
+          card.style.position = '';
+          card.style.left = '';
+          card.style.top = '';
+          card.style.width = '';
+          card.style.margin = '';
+          card.style.transform = '';
+
+          if (placeholder && placeholder.parentNode) {
+            placeholder.parentNode.insertBefore(card, placeholder);
+            placeholder.remove();
+          }
+
+          // Persist new visual order into `notes` array
+          syncNotesOrderFromDOM();
+        } else if (!wasCancelled && !isDragArmed) {
+          // Released before 500ms -> Normal click -> Open Edit Modal!
+          openEditModal(note.id);
+        }
+
+        isDragArmed = false;
+        isDragging = false;
+        placeholder = null;
+        pointerId = null;
+      };
+
+      card.addEventListener('pointerdown', (e) => {
+        // Ignore right-clicks or clicks on delete button / links
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.delete-btn') || e.target.closest('a')) return;
+
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        isDragArmed = false;
+        isDragging = false;
+
+        // Start 0.5s (500ms) timer to trigger hand tool drag mode
+        holdTimer = setTimeout(() => {
+          try {
+            card.setPointerCapture(pointerId);
+          } catch {}
+          startDragMode(startX, startY);
+        }, HOLD_DELAY_MS);
+      });
+
+      card.addEventListener('pointermove', (e) => {
+        if (pointerId === null || e.pointerId !== pointerId) return;
+
+        if (!isDragging) {
+          // If user moves significantly before 500ms (e.g., scrolling on mobile), cancel hold timer
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          if (dist > 10) {
+            clearHoldTimer();
+            pointerId = null;
+          }
+          return;
+        }
+
+        e.preventDefault();
+        updateDragPosition(e.clientX, e.clientY);
+      });
+
+      card.addEventListener('pointerup', (e) => {
+        if (pointerId === null || e.pointerId !== pointerId) return;
+        try {
+          if (card.hasPointerCapture(pointerId)) {
+            card.releasePointerCapture(pointerId);
+          }
+        } catch {}
+        finishInteraction(false);
+      });
+
+      card.addEventListener('pointercancel', (e) => {
+        if (pointerId === null || e.pointerId !== pointerId) return;
+        finishInteraction(true);
+      });
+    }
+
+    // Re-order `notes` array after drag-and-drop rearrangement
+    function syncNotesOrderFromDOM() {
+      const orderedIds = Array.from(notesBoard.querySelectorAll('.note-card')).map(
+        (el) => el.dataset.id
+      );
+
+      if (searchQuery) {
+        const idMap = new Map(notes.map((n) => [n.id, n]));
+        const reorderedVisible = orderedIds.map((id) => idMap.get(id)).filter(Boolean);
+        let visIdx = 0;
+        notes = notes.map((n) => (orderedIds.includes(n.id) ? reorderedVisible[visIdx++] : n));
+      } else {
+        const idMap = new Map(notes.map((n) => [n.id, n]));
+        notes = orderedIds.map((id) => idMap.get(id)).filter(Boolean);
+      }
+
+      saveNotes();
+    }
+
+    // Delete note with Trash icon + Undo capability
+    function deleteNoteById(id) {
+      const idx = notes.findIndex((n) => n.id === id);
+      if (idx === -1) return;
+
+      lastDeletedNote = notes[idx];
+      lastDeletedIndex = idx;
+
+      notes.splice(idx, 1);
+      saveNotes();
+      renderNotes();
+
+      showToast('Note deleted', 'undo');
+    }
+
+    function undoLastDelete() {
+      if (!lastDeletedNote) return;
+      const insertAt = Math.min(Math.max(0, lastDeletedIndex), notes.length);
+      notes.splice(insertAt, 0, lastDeletedNote);
+      lastDeletedNote = null;
+      lastDeletedIndex = -1;
+      saveNotes();
+      renderNotes();
+      showToast('Note restored!', 'success');
+    }
+
+    // Open Edit Modal
+    function openEditModal(id) {
+      const note = notes.find((n) => n.id === id);
+      if (!note) return;
+
+      editingNoteId = note.id;
+      editingColor = note.color || 'butter';
+
+      editTitle.value = note.title || '';
+      editBody.value = note.body || '';
+      editUrl.value = note.url || '';
+      editImage.value = note.image || '';
+
+      applyModalTheme(editingColor);
+
+      editModal.classList.remove('hidden');
+      editModal.classList.add('flex');
+      requestAnimationFrame(() => {
+        editModalCard.classList.remove('scale-95', 'opacity-0');
+        editModalCard.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    function closeEditModal() {
+      editModalCard.classList.remove('scale-100', 'opacity-100');
+      editModalCard.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        editModal.classList.add('hidden');
+        editModal.classList.remove('flex');
+        editingNoteId = null;
+      }, 160);
+    }
+
+    // Re-fetch metadata & preview image from the URL input inside the Edit Modal
+    async function handleRefreshModalPreview() {
+      const validUrl = extractValidUrl(editUrl.value);
+      if (!validUrl) {
+        showToast('Enter a valid Link URL first to refresh preview', 'warning');
+        editUrl.focus();
+        return;
+      }
+
+      refreshPreviewBtn.disabled = true;
+      refreshPreviewLabel.textContent = 'Refreshing...';
+      refreshPreviewIcon.classList.add('animate-spin');
+
+      try {
+        // Bypass cache so user gets a fresh metadata extraction
+        const meta = await fetchLinkMetadata(validUrl, true);
+        editUrl.value = meta.url;
+        if (meta.title) editTitle.value = meta.title;
+        if (meta.description && !editBody.value.trim()) {
+          editBody.value = meta.description;
+        }
+        if (meta.image) editImage.value = meta.image;
+        showToast('Preview metadata & image refreshed!', 'success');
+      } finally {
+        refreshPreviewBtn.disabled = false;
+        refreshPreviewLabel.textContent = 'Refresh Preview';
+        refreshPreviewIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function applyModalTheme(color) {
+      const themes = ['theme-butter', 'theme-blush', 'theme-mint', 'theme-sky', 'theme-lavender', 'theme-peach'];
+      editModalCard.classList.remove(...themes);
+      editModalCard.classList.add(`theme-${color}`);
+
+      document.querySelectorAll('.edit-swatch').forEach((btn) => {
+        if (btn.dataset.color === color) {
+          btn.classList.add('ring-2', 'ring-[#3D3733]', 'scale-110');
+        } else {
+          btn.classList.remove('ring-2', 'ring-[#3D3733]', 'scale-110');
+        }
+      });
+    }
+
+    function saveEditedNote() {
+      if (!editingNoteId) return;
+      const note = notes.find((n) => n.id === editingNoteId);
+      if (!note) return;
+
+      const updatedUrl = editUrl.value.trim();
+      const updatedImage = editImage.value.trim();
+      note.title = editTitle.value.trim() || 'Untitled Note';
+      note.body = editBody.value.trim();
+      note.url = updatedUrl;
+      note.domain = updatedUrl ? getDomainFromUrl(updatedUrl) : '';
+      note.image = updatedImage || (updatedUrl ? getScreenshotUrls(updatedUrl).primary : '');
+      note.color = editingColor;
+
+      saveNotes();
+      renderNotes();
+      closeEditModal();
+      showToast('Changes saved!', 'success');
+    }
+
+    // Export Notes as JSON file
+    function exportNotesJson() {
+      const payload = {
+        app: 'PebbleNotes',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        notes: notes
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `pebblenotes-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      showToast(`Exported ${notes.length} note(s) to JSON`, 'success');
+    }
+
+    // Import Notes from JSON file
+    function handleImportJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedArray = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.notes) ? parsed.notes : null);
+
+          if (!importedArray) {
+            throw new Error('Invalid JSON structure');
+          }
+
+          const validColors = ['butter', 'blush', 'mint', 'sky', 'lavender', 'peach'];
+          const sanitized = importedArray.map((item, idx) => ({
+            id: item.id || `imported-${Date.now()}-${idx}`,
+            title: typeof item.title === 'string' ? item.title : 'Imported Note',
+            body: typeof item.body === 'string' ? item.body : '',
+            url: typeof item.url === 'string' ? item.url : '',
+            image: typeof item.image === 'string' ? item.image : '',
+            domain: typeof item.domain === 'string'
+              ? item.domain
+              : (item.url ? getDomainFromUrl(item.url) : ''),
+            color: validColors.includes(item.color) ? item.color : 'butter',
+            createdAt: item.createdAt || Date.now()
+          }));
+
+          notes = sanitized;
+          saveNotes();
+          renderNotes();
+          showToast(`Imported ${notes.length} note(s)!`, 'success');
+        } catch (err) {
+          showToast('Could not import file — invalid JSON format.', 'warning');
+        } finally {
+          importFileInput.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Color swatch setup for creator bar & edit modal
+    function setupColorPickers() {
+      document.querySelectorAll('.color-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedCreateColor = btn.dataset.color;
+          document.querySelectorAll('.color-swatch').forEach((s) => {
+            s.classList.remove('border-2', 'border-[#3D3733]', 'scale-110');
+          });
+          btn.classList.add('border-2', 'border-[#3D3733]', 'scale-110');
+        });
+      });
+
+      document.querySelectorAll('.edit-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          editingColor = btn.dataset.color;
+          applyModalTheme(editingColor);
+        });
+      });
+    }
+
+    // Attach global UI event listeners
+    function setupEventListeners() {
+      fetchLinkBtn.addEventListener('click', handleFetchLink);
+      addNoteBtn.addEventListener('click', handleAddNote);
+
+      // Pressing Enter inside the URL/Title box triggers smart add/fetch
+      quickTitleOrUrl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleAddNote();
+        }
+      });
+
+      // Filter search
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim();
+        renderNotes();
+      });
+
+      // Export & Import JSON
+      exportBtn.addEventListener('click', exportNotesJson);
+      importBtn.addEventListener('click', () => importFileInput.click());
+      importFileInput.addEventListener('change', handleImportJsonFile);
+
+      // Edit Modal controls
+      refreshPreviewBtn.addEventListener('click', handleRefreshModalPreview);
+      saveEditBtn.addEventListener('click', saveEditedNote);
+      cancelEditBtn.addEventListener('click', closeEditModal);
+      closeEditModalBtn.addEventListener('click', closeEditModal);
+      modalDeleteBtn.addEventListener('click', () => {
+        if (editingNoteId) {
+          const toDelete = editingNoteId;
+          closeEditModal();
+          deleteNoteById(toDelete);
+        }
+      });
+
+      editModal.addEventListener('click', (e) => {
+        if (e.target === editModal) closeEditModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !editModal.classList.contains('hidden')) {
+          closeEditModal();
+        }
+      });
+    }
+
+    // Toast notification helper
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#3D3733] text-[#FAF7F2] text-xs sm:text-sm font-medium shadow-lg transition-all transform translate-y-2 opacity-0';
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+      toast.appendChild(textSpan);
+
+      if (type === 'undo') {
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.textContent = 'Undo';
+        undoBtn.className = 'px-2.5 py-1 rounded-lg bg-[#FFE082] text-[#3D3733] font-display font-bold text-xs hover:bg-[#FFD54F] transition cursor-pointer';
+        undoBtn.addEventListener('click', () => {
+          toast.remove();
+          undoLastDelete();
+        });
+        toast.appendChild(undoBtn);
+      }
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 220);
+      }, type === 'undo' ? 4500 : 2600);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Start app
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual SWOT & TOWS Strategy Canvas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        strength: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#b9f6ca',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
+                        weakness: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            200: '#fed7aa',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                            800: '#9a3412',
+                            900: '#7c2d12',
+                        },
+                        opportunity: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        threat: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            200: '#fecdd3',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                            800: '#9f1239',
+                            900: '#881337',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas for Image Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(241, 245, 249, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Drag & Drop Visuals */
+        .dragging {
+            opacity: 0.4;
+            transform: scale(0.98);
+        }
+        .drag-over {
+            border-style: dashed !important;
+            border-width: 2px !important;
+            background-color: rgba(241, 245, 249, 0.8) !important;
+        }
+
+        /* Print Style Overrides */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            .grid-print {
+                gap: 12px !important;
+            }
+            .card-print {
+                break-inside: avoid;
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+            .print-title {
+                font-size: 24pt !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-full font-sans text-slate-800 antialiased selection:bg-indigo-500 selection:text-white flex flex-col">
+
+    <!-- Top Navigation Header (no-print) -->
+    <header class="no-print sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- App Logo / Title -->
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 rounded-xl shadow-lg">
+                    <i data-lucide="layout-grid" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none tracking-tight flex items-center gap-2">
+                        SWOT Matrix <span class="text-xs px-2 py-0.5 bg-indigo-500/30 text-indigo-300 rounded-full border border-indigo-400/30 font-medium">Pro Canvas</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Strategic TOWS Planning & Analysis</p>
+                </div>
+            </div>
+
+            <!-- View Switcher Tabs -->
+            <div class="hidden md:flex items-center bg-slate-800 p-1 rounded-lg border border-slate-700">
+                <button id="viewSwotBtn" onclick="switchView('swot')" class="px-3 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-all bg-indigo-600 text-white shadow-sm">
+                    <i data-lucide="grid-2x2" class="w-4 h-4"></i>
+                    2x2 SWOT Grid
+                </button>
+                <button id="viewTowsBtn" onclick="switchView('tows')" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white flex items-center gap-1.5 transition-all">
+                    <i data-lucide="crosshair" class="w-4 h-4"></i>
+                    Strategic TOWS Matrix
+                </button>
+            </div>
+
+            <!-- Global Actions & Tools -->
+            <div class="flex items-center space-x-2">
+                <!-- Preset Template Selector -->
+                <div class="relative inline-block text-left">
+                    <select id="templateSelect" onchange="loadPresetTemplate(this.value)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 font-medium cursor-pointer focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-colors">
+                        <option value="" disabled selected>📂 Templates...</option>
+                        <option value="startup">Tech Startup Launch</option>
+                        <option value="ecommerce">E-Commerce Brand</option>
+                        <option value="career">Personal Career SWOT</option>
+                        <option value="blank">Blank Template</option>
+                    </select>
+                </div>
+
+                <!-- Add Quick Item Button -->
+                <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Add Item</span>
+                </button>
+
+                <!-- Tools Dropdown / Buttons -->
+                <div class="flex items-center space-x-1 border-l border-slate-800 pl-2">
+                    <button onclick="exportJSON()" title="Export Data (JSON)" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+                    <label title="Import Data (JSON)" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <input type="file" id="importFileInput" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+                    <button onclick="exportImage()" title="Download Image (PNG)" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="window.print()" title="Print / PDF" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="confirmClearAll()" title="Clear All Items" class="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile View Switcher Switch -->
+        <div class="flex md:hidden border-t border-slate-800 p-1.5 bg-slate-950/50 justify-center gap-2">
+            <button id="mobileViewSwotBtn" onclick="switchView('swot')" class="flex-1 py-1 text-xs font-semibold rounded text-center bg-indigo-600 text-white">SWOT 2x2</button>
+            <button id="mobileViewTowsBtn" onclick="switchView('tows')" class="flex-1 py-1 text-xs font-semibold rounded text-center text-slate-400 bg-slate-800">TOWS Matrix</button>
+        </div>
+    </header>
+
+    <!-- Main Scrollable Body Area -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div class="max-w-7xl mx-auto print-container space-y-6">
+
+            <!-- Dynamic Project Header Section (Editable) -->
+            <div class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow relative group">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex-1 space-y-1">
+                        <!-- Editable Title -->
+                        <div class="flex items-center gap-2">
+                            <h2 id="projectTitle" contenteditable="true" onblur="saveHeaderDetails()" class="text-2xl sm:text-3xl font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 rounded px-1 -mx-1 tracking-tight" title="Click to edit project title">
+                                AI SaaS Platform Market Entry
+                            </h2>
+                            <i data-lucide="pencil" class="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity no-print"></i>
+                        </div>
+                        <!-- Editable Tagline/Subtitle -->
+                        <p id="projectSubtitle" contenteditable="true" onblur="saveHeaderDetails()" class="text-sm text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 rounded px-1 -mx-1" title="Click to edit subtitle">
+                            Comprehensive Strategic Audit & TOWS Actionable Matrix Strategy (Q3 2025)
+                        </p>
+                    </div>
+
+                    <!-- Strategic Balance & Stats Summary Bar -->
+                    <div class="flex items-center gap-3 border-t md:border-t-0 md:border-l border-slate-200 pt-3 md:pt-0 md:pl-6">
+                        <div class="text-center">
+                            <span class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Internal</span>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span id="statS" class="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-full">0 S</span>
+                                <span id="statW" class="px-2 py-0.5 text-xs font-bold bg-amber-100 text-amber-800 rounded-full">0 W</span>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <span class="block text-xs font-medium text-slate-400 uppercase tracking-wider">External</span>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span id="statO" class="px-2 py-0.5 text-xs font-bold bg-blue-100 text-blue-800 rounded-full">0 O</span>
+                                <span id="statT" class="px-2 py-0.5 text-xs font-bold bg-rose-100 text-rose-800 rounded-full">0 T</span>
+                            </div>
+                        </div>
+                        <!-- Strategic Health Score Meter -->
+                        <div class="text-center pl-2 border-l border-slate-200">
+                            <span class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Opportunity Index</span>
+                            <span id="healthIndex" class="text-sm font-black text-indigo-600">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search & Tag Filter Tool (no-print) -->
+                <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 no-print">
+                    <div class="relative flex-1 min-w-[200px] max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="searchInput" oninput="filterItems()" placeholder="Search strategic points or tags..." class="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                    </div>
+                    <div class="flex items-center gap-2 overflow-x-auto text-xs text-slate-500 py-0.5">
+                        <span class="font-medium text-slate-400">Filter Priority:</span>
+                        <button onclick="setPriorityFilter('all')" id="filterBtnAll" class="px-2.5 py-1 rounded-md font-medium bg-slate-800 text-white transition-colors">All</button>
+                        <button onclick="setPriorityFilter('High')" id="filterBtnHigh" class="px-2.5 py-1 rounded-md font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">High</button>
+                        <button onclick="setPriorityFilter('Medium')" id="filterBtnMedium" class="px-2.5 py-1 rounded-md font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">Medium</button>
+                        <button onclick="setPriorityFilter('Low')" id="filterBtnLow" class="px-2.5 py-1 rounded-md font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">Low</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 1: CLASSIC 2x2 SWOT GRID -->
+            <div id="swotGridView" class="grid grid-cols-1 md:grid-cols-2 gap-5 grid-print">
+                
+                <!-- STRENGTHS QUADRANT -->
+                <div class="bg-white border-2 border-emerald-200 rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col card-print">
+                    <!-- Quadrant Header -->
+                    <div class="bg-gradient-to-r from-emerald-50 to-emerald-100/60 p-4 border-b border-emerald-100 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="p-2 bg-emerald-500 text-white rounded-xl shadow-sm">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                    Strengths
+                                    <span class="text-xs px-2 py-0.5 bg-emerald-200/70 text-emerald-800 rounded-full font-semibold" id="count-strengths">0</span>
+                                </h3>
+                                <p class="text-xs text-emerald-700/80 font-medium">Internal Capabilities & Competitive Advantages</p>
+                            </div>
+                        </div>
+                        <button onclick="openAddModal('strengths')" class="no-print p-1.5 bg-white text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-lg shadow-sm border border-emerald-200 transition-all active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <!-- Quadrant Content / Cards -->
+                    <div id="container-strengths" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'strengths')" class="p-4 flex-1 space-y-3 min-h-[220px]">
+                        <!-- Dynamic items injected here -->
+                    </div>
+                    <!-- Inline Add Quick Item -->
+                    <div class="no-print px-4 py-3 bg-emerald-50/40 border-t border-emerald-100 flex gap-2">
+                        <input type="text" id="quickInput-strengths" onkeydown="handleQuickKey(event, 'strengths')" placeholder="Add quick strength..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-emerald-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="addQuickItem('strengths')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 transition-colors">Add</button>
+                    </div>
+                </div>
+
+                <!-- WEAKNESSES QUADRANT -->
+                <div class="bg-white border-2 border-amber-200 rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col card-print">
+                    <!-- Quadrant Header -->
+                    <div class="bg-gradient-to-r from-amber-50 to-amber-100/60 p-4 border-b border-amber-100 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="p-2 bg-amber-500 text-white rounded-xl shadow-sm">
+                                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                    Weaknesses
+                                    <span class="text-xs px-2 py-0.5 bg-amber-200/70 text-amber-800 rounded-full font-semibold" id="count-weaknesses">0</span>
+                                </h3>
+                                <p class="text-xs text-amber-700/80 font-medium">Internal Limitations & Areas for Improvement</p>
+                            </div>
+                        </div>
+                        <button onclick="openAddModal('weaknesses')" class="no-print p-1.5 bg-white text-amber-700 hover:bg-amber-600 hover:text-white rounded-lg shadow-sm border border-amber-200 transition-all active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <!-- Quadrant Content / Cards -->
+                    <div id="container-weaknesses" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'weaknesses')" class="p-4 flex-1 space-y-3 min-h-[220px]">
+                        <!-- Dynamic items injected here -->
+                    </div>
+                    <!-- Inline Add Quick Item -->
+                    <div class="no-print px-4 py-3 bg-amber-50/40 border-t border-amber-100 flex gap-2">
+                        <input type="text" id="quickInput-weaknesses" onkeydown="handleQuickKey(event, 'weaknesses')" placeholder="Add quick weakness..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <button onclick="addQuickItem('weaknesses')" class="px-3 py-1.5 bg-amber-600 text-white rounded-lg text-xs font-semibold hover:bg-amber-700 transition-colors">Add</button>
+                    </div>
+                </div>
+
+                <!-- OPPORTUNITIES QUADRANT -->
+                <div class="bg-white border-2 border-blue-200 rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col card-print">
+                    <!-- Quadrant Header -->
+                    <div class="bg-gradient-to-r from-blue-50 to-blue-100/60 p-4 border-b border-blue-100 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="p-2 bg-blue-500 text-white rounded-xl shadow-sm">
+                                <i data-lucide="trending-up" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                    Opportunities
+                                    <span class="text-xs px-2 py-0.5 bg-blue-200/70 text-blue-800 rounded-full font-semibold" id="count-opportunities">0</span>
+                                </h3>
+                                <p class="text-xs text-blue-700/80 font-medium">External Possibilities & Market Growth Drivers</p>
+                            </div>
+                        </div>
+                        <button onclick="openAddModal('opportunities')" class="no-print p-1.5 bg-white text-blue-700 hover:bg-blue-600 hover:text-white rounded-lg shadow-sm border border-blue-200 transition-all active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <!-- Quadrant Content / Cards -->
+                    <div id="container-opportunities" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'opportunities')" class="p-4 flex-1 space-y-3 min-h-[220px]">
+                        <!-- Dynamic items injected here -->
+                    </div>
+                    <!-- Inline Add Quick Item -->
+                    <div class="no-print px-4 py-3 bg-blue-50/40 border-t border-blue-100 flex gap-2">
+                        <input type="text" id="quickInput-opportunities" onkeydown="handleQuickKey(event, 'opportunities')" placeholder="Add quick opportunity..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addQuickItem('opportunities')" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors">Add</button>
+                    </div>
+                </div>
+
+                <!-- THREATS QUADRANT -->
+                <div class="bg-white border-2 border-rose-200 rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col card-print">
+                    <!-- Quadrant Header -->
+                    <div class="bg-gradient-to-r from-rose-50 to-rose-100/60 p-4 border-b border-rose-100 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="p-2 bg-rose-500 text-white rounded-xl shadow-sm">
+                                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                    Threats
+                                    <span class="text-xs px-2 py-0.5 bg-rose-200/70 text-rose-800 rounded-full font-semibold" id="count-threats">0</span>
+                                </h3>
+                                <p class="text-xs text-rose-700/80 font-medium">External Risks & Industry Obstacles</p>
+                            </div>
+                        </div>
+                        <button onclick="openAddModal('threats')" class="no-print p-1.5 bg-white text-rose-700 hover:bg-rose-600 hover:text-white rounded-lg shadow-sm border border-rose-200 transition-all active:scale-95">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <!-- Quadrant Content / Cards -->
+                    <div id="container-threats" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'threats')" class="p-4 flex-1 space-y-3 min-h-[220px]">
+                        <!-- Dynamic items injected here -->
+                    </div>
+                    <!-- Inline Add Quick Item -->
+                    <div class="no-print px-4 py-3 bg-rose-50/40 border-t border-rose-100 flex gap-2">
+                        <input type="text" id="quickInput-threats" onkeydown="handleQuickKey(event, 'threats')" placeholder="Add quick threat..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        <button onclick="addQuickItem('threats')" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-semibold hover:bg-rose-700 transition-colors">Add</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- VIEW 2: STRATEGIC TOWS MATRIX VIEW -->
+            <div id="towsMatrixView" class="hidden space-y-6">
+                <!-- Info Banner -->
+                <div class="bg-indigo-900 text-indigo-100 rounded-2xl p-5 shadow-lg border border-indigo-800 flex items-start gap-4">
+                    <div class="p-2.5 bg-indigo-800 rounded-xl">
+                        <i data-lucide="compass" class="w-6 h-6 text-indigo-300"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="font-bold text-base text-white">TOWS Strategic Action Framework</h3>
+                        <p class="text-xs text-indigo-200 leading-relaxed">
+                            The TOWS Matrix cross-analyzes internal factors (Strengths & Weaknesses) with external factors (Opportunities & Threats) to formulate four actionable strategic initiatives: <strong>SO (Maxi-Maxi)</strong>, <strong>WO (Mini-Maxi)</strong>, <strong>ST (Maxi-Mini)</strong>, and <strong>WT (Mini-Mini)</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- TOWS Grid (2x2 Matrix Strategies) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- SO STRATEGY (Strengths + Opportunities) -->
+                    <div class="bg-white border-2 border-emerald-300 rounded-2xl p-5 shadow-sm space-y-3 card-print">
+                        <div class="flex items-center justify-between border-b border-emerald-100 pb-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-extrabold text-xs rounded-lg">SO</span>
+                                <h4 class="font-bold text-slate-900 text-sm">Maxi-Maxi Strategies</h4>
+                            </div>
+                            <span class="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Growth / Offense</span>
+                        </div>
+                        <p class="text-xs text-slate-500">How can internal <strong>Strengths</strong> be leveraged to maximize external <strong>Opportunities</strong>?</p>
+                        <div id="tows-so-list" class="space-y-2 pt-1">
+                            <!-- Dynamic TOWS strategy cards -->
+                        </div>
+                        <button onclick="addTowsStrategy('SO')" class="no-print w-full py-2 border border-dashed border-emerald-300 text-emerald-700 hover:bg-emerald-50 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add SO Action Item
+                        </button>
+                    </div>
+
+                    <!-- WO STRATEGY (Weaknesses + Opportunities) -->
+                    <div class="bg-white border-2 border-blue-300 rounded-2xl p-5 shadow-sm space-y-3 card-print">
+                        <div class="flex items-center justify-between border-b border-blue-100 pb-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2.5 py-1 bg-blue-100 text-blue-800 font-extrabold text-xs rounded-lg">WO</span>
+                                <h4 class="font-bold text-slate-900 text-sm">Mini-Maxi Strategies</h4>
+                            </div>
+                            <span class="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">Development / Turnaround</span>
+                        </div>
+                        <p class="text-xs text-slate-500">How can external <strong>Opportunities</strong> be used to overcome internal <strong>Weaknesses</strong>?</p>
+                        <div id="tows-wo-list" class="space-y-2 pt-1">
+                            <!-- Dynamic TOWS strategy cards -->
+                        </div>
+                        <button onclick="addTowsStrategy('WO')" class="no-print w-full py-2 border border-dashed border-blue-300 text-blue-700 hover:bg-blue-50 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add WO Action Item
+                        </button>
+                    </div>
+
+                    <!-- ST STRATEGY (Strengths + Threats) -->
+                    <div class="bg-white border-2 border-purple-300 rounded-2xl p-5 shadow-sm space-y-3 card-print">
+                        <div class="flex items-center justify-between border-b border-purple-100 pb-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2.5 py-1 bg-purple-100 text-purple-800 font-extrabold text-xs rounded-lg">ST</span>
+                                <h4 class="font-bold text-slate-900 text-sm">Maxi-Mini Strategies</h4>
+                            </div>
+                            <span class="text-xs font-medium text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">Mitigation / Defense</span>
+                        </div>
+                        <p class="text-xs text-slate-500">How can internal <strong>Strengths</strong> be deployed to minimize exposure to external <strong>Threats</strong>?</p>
+                        <div id="tows-st-list" class="space-y-2 pt-1">
+                            <!-- Dynamic TOWS strategy cards -->
+                        </div>
+                        <button onclick="addTowsStrategy('ST')" class="no-print w-full py-2 border border-dashed border-purple-300 text-purple-700 hover:bg-purple-50 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add ST Action Item
+                        </button>
+                    </div>
+
+                    <!-- WT STRATEGY (Weaknesses + Threats) -->
+                    <div class="bg-white border-2 border-rose-300 rounded-2xl p-5 shadow-sm space-y-3 card-print">
+                        <div class="flex items-center justify-between border-b border-rose-100 pb-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2.5 py-1 bg-rose-100 text-rose-800 font-extrabold text-xs rounded-lg">WT</span>
+                                <h4 class="font-bold text-slate-900 text-sm">Mini-Mini Strategies</h4>
+                            </div>
+                            <span class="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">Survival / Containment</span>
+                        </div>
+                        <p class="text-xs text-slate-500">How can internal <strong>Weaknesses</strong> be minimized to safeguard against external <strong>Threats</strong>?</p>
+                        <div id="tows-wt-list" class="space-y-2 pt-1">
+                            <!-- Dynamic TOWS strategy cards -->
+                        </div>
+                        <button onclick="addTowsStrategy('WT')" class="no-print w-full py-2 border border-dashed border-rose-300 text-rose-700 hover:bg-rose-50 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add WT Action Item
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer / Metadata Timestamp (Print & View) -->
+            <div class="border-t border-slate-200 pt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
+                <span>Generated with Visual SWOT Pro Canvas &bull; Confident Strategic Planning</span>
+                <span id="timestampSpan">Updated: Today</span>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- MODAL 1: ADD / EDIT ITEM DIALOG (no-print) -->
+    <div id="itemModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden transform transition-all">
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
+                <h3 id="modalTitle" class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-400"></i> Add Strategic Item
+                </h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <!-- Modal Form Body -->
+            <form id="itemForm" onsubmit="saveModalItem(event)" class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="editingItemId">
+
+                <!-- Target Quadrant -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">SWOT Quadrant</label>
+                    <select id="modalQuadrant" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none font-medium">
+                        <option value="strengths">Strengths (Internal)</option>
+                        <option value="weaknesses">Weaknesses (Internal)</option>
+                        <option value="opportunities">Opportunities (External)</option>
+                        <option value="threats">Threats (External)</option>
+                    </select>
+                </div>
+
+                <!-- Strategic Item Title -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Item Title / Core Statement *</label>
+                    <input type="text" id="modalText" required placeholder="e.g. Proprietary Machine Learning Algorithm" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+
+                <!-- Description / Detail -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Detailed Context / Action Notes (Optional)</label>
+                    <textarea id="modalDesc" rows="3" placeholder="Add specific metric, impact, or operational nuance..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                </div>
+
+                <!-- Strategic Priority & Category Tag -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Priority Impact</label>
+                        <select id="modalPriority" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="High">🔴 High Priority</option>
+                            <option value="Medium" selected>🟡 Medium Priority</option>
+                            <option value="Low">🟢 Low Priority</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Category Tag</label>
+                        <input type="text" id="modalTag" placeholder="e.g. Product, Finance, Market" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="pt-3 flex items-center justify-end space-x-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-100 transition-colors">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold transition-colors shadow-sm">Save Strategic Point</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TOWS ITEM EDIT DIALOG -->
+    <div id="towsModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="crosshair" class="w-4 h-4 text-indigo-400"></i> Add TOWS Strategy Action
+                </h3>
+                <button onclick="closeTowsModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="towsForm" onsubmit="saveTowsItem(event)" class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="towsTypeInput">
+                <input type="hidden" id="towsItemIdInput">
+                
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Strategy Action Title *</label>
+                    <input type="text" id="towsTitleInput" required placeholder="e.g. Launch Enterprise Tier using Proprietary Tech" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Execution Action Plan & Key Result</label>
+                    <textarea id="towsDescInput" rows="3" placeholder="Define concrete steps, target deadline, or metrics..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                </div>
+                <div class="pt-3 flex items-center justify-end space-x-2 border-t border-slate-100">
+                    <button type="button" onclick="closeTowsModal()" class="px-4 py-2 border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-100 transition-colors">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold transition-colors shadow-sm">Save Strategy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 no-print pointer-events-none"></div>
+
+    <!-- JAVASCRIPT APPLICATION LOGIC -->
+    <script>
+        // APP STATE DATABASE
+        const defaultState = {
+            title: "AI SaaS Platform Market Entry",
+            subtitle: "Comprehensive Strategic Audit & TOWS Actionable Matrix Strategy (Q3 2025)",
+            strengths: [
+                { id: "s1", text: "Proprietary AI Algorithm", desc: "Patent-pending neural architecture achieving 99.4% accuracy.", priority: "High", tag: "Technology" },
+                { id: "s2", text: "Agile Core Engineering Team", desc: "Ex-BigTech senior engineers with high velocity sprint cadence.", priority: "High", tag: "Team" },
+                { id: "s3", text: "Low Operating Overhead", desc: "Fully remote, cloud-native infrastructure with low fixed costs.", priority: "Medium", tag: "Finance" }
+            ],
+            weaknesses: [
+                { id: "w1", text: "Limited Brand Recognition", desc: "Early-stage market entry with under 5% industry awareness.", priority: "High", tag: "Marketing" },
+                { id: "w2", text: "Burn Rate Buffer < 12 Months", desc: "Requires strategic revenue acceleration before Series A.", priority: "High", tag: "Finance" },
+                { id: "w3", text: "Small Direct Sales Team", desc: "Currently relying on inbound founder-led sales.", priority: "Medium", tag: "Sales" }
+            ],
+            opportunities: [
+                { id: "o1", text: "Enterprise Demand for AI Automation", desc: "72% of Fortune 500 actively seeking workflow automation tools.", priority: "High", tag: "Market" },
+                { id: "o2", text: "Expanding APAC & LATAM Markets", desc: "High growth rate in emerging tech ecosystems.", priority: "Medium", tag: "Expansion" },
+                { id: "o3", text: "Strategic Cloud Partner Integrations", desc: "Co-selling opportunity with AWS and Microsoft Azure marketplace.", priority: "High", tag: "Partnership" }
+            ],
+            threats: [
+                { id: "t1", text: "Aggressive Incumbent Pricing", desc: "Established competitors bundling similar features for free.", priority: "High", tag: "Competition" },
+                { id: "t2", text: "Rapid Tech Evolution & Obsolescence", desc: "Open-source foundational models closing the tech gap quickly.", priority: "Medium", tag: "Technology" },
+                { id: "t3", text: "Cybersecurity & Data Compliance Regulations", desc: "Increasing EU AI Act and GDPR compliance overhead.", priority: "High", tag: "Legal" }
+            ],
+            tows: {
+                SO: [
+                    { id: "tows-so-1", title: "Scale Enterprise Co-Selling", desc: "Leverage proprietary AI accuracy advantage (S1) to win enterprise automation deals (O1) via AWS partnership (O3)." }
+                ],
+                WO: [
+                    { id: "tows-wo-1", title: "Leverage Marketplace Channel to Offset Brand Lag", desc: "Bypass brand obscurity (W1) by listing directly on Microsoft Azure Marketplace (O3)." }
+                ],
+                ST: [
+                    { id: "tows-st-1", title: "Continuous Proprietary Model Optimization", desc: "Deploy agile dev team (S2) to continuously innovate beyond open-source commoditization threats (T2)." }
+                ],
+                WT: [
+                    { id: "tows-wt-1", title: "Target High-Margin Vertical Niche", desc: "Conserve cash runway (W2) by avoiding price wars with incumbents (T1) and focusing on high-margin enterprise niches." }
+                ]
+            }
+        };
+
+        // PRESET TEMPLATES
+        const templates = {
+            startup: defaultState,
+            ecommerce: {
+                title: "DTC Eco-Fashion Brand Strategy",
+                subtitle: "Sustainable Lifestyle E-Commerce Expansion & TOWS Plan",
+                strengths: [
+                    { id: "s1", text: "85%+ Repeat Customer Rate", desc: "Strong brand loyalty and high NPS.", priority: "High", tag: "Customer" },
+                    { id: "s2", text: "100% Organic Certified Supply Chain", desc: "Verified eco-friendly manufacturing partners.", priority: "High", tag: "Supply Chain" },
+                    { id: "s3", text: "High Average Order Value ($145)", desc: "Effective cross-selling bundles.", priority: "Medium", tag: "Revenue" }
+                ],
+                weaknesses: [
+                    { id: "w1", text: "High Customer Acquisition Cost (CAC)", desc: "Ad cost spikes on Meta and TikTok platforms.", priority: "High", tag: "Marketing" },
+                    { id: "w2", text: "Single Warehouse Dependency", desc: "Potential shipping bottleneck during peak Q4.", priority: "Medium", tag: "Operations" }
+                ],
+                opportunities: [
+                    { id: "o1", text: "Subscription Style Box Model", desc: "Predictable recurring revenue stream.", priority: "High", tag: "Product" },
+                    { id: "o2", text: "Wholesale Partnerships with Retailers", desc: "B2B distribution in eco-boutiques.", priority: "Medium", tag: "Sales" }
+                ],
+                threats: [
+                    { id: "t1", text: "Fast Fashion Fast-Followers", desc: "Low-cost knockoffs using greenwashing tactics.", priority: "High", tag: "Competition" },
+                    { id: "t2", text: "Global Freight Tariff Increases", desc: "Unpredictable import shipping fees.", priority: "Medium", tag: "Logistics" }
+                ],
+                tows: {
+                    SO: [{ id: "tows-so-1", title: "Launch Sustainable Subscription", desc: "Convert 85% repeat customers (S1) into recurring subscription revenue (O1)." }],
+                    WO: [{ id: "tows-wo-1", title: "Retail Partner CAC Offset", desc: "Use wholesale retail placement (O2) to drive organic brand discovery and lower CAC (W1)." }],
+                    ST: [{ id: "tows-st-1", title: "Certifications as Defensive Moat", desc: "Highlight 100% verified organic supply chain (S2) to counter fast-fashion greenwashing (T1)." }],
+                    WT: [{ id: "tows-wt-1", title: "Multi-Regional Fulfillment Setup", desc: "Partner with regional 3PLs to diversify single warehouse risk (W2) and freight hikes (T2)." }]
+                }
+            },
+            career: {
+                title: "Personal Engineering Leadership Growth",
+                subtitle: "Career Transition to Principal Architect / Director",
+                strengths: [
+                    { id: "s1", text: "7+ Years Senior Full-Stack Engineering", desc: "Deep technical expertise in React, Node, and Distributed Systems.", priority: "High", tag: "Skills" },
+                    { id: "s2", text: "Proven Tech Team Mentorship", desc: "Successfully mentored 6 junior engineers to promotion.", priority: "Medium", tag: "Leadership" }
+                ],
+                weaknesses: [
+                    { id: "w1", text: "Limited Executive Financial Acumen", desc: "Need stronger understanding of corporate P&L and budgeting.", priority: "High", tag: "Knowledge" },
+                    { id: "w2", text: "Public Portfolio & Blog Outdated", desc: "Haven't published tech insights in over 12 months.", priority: "Low", tag: "Branding" }
+                ],
+                opportunities: [
+                    { id: "o1", text: "High Demand for AI/ML Architects", desc: "Companies actively recruiting senior tech leads with AI skills.", priority: "High", tag: "Market" },
+                    { id: "o2", text: "Speaking Roles at Tech Summits", desc: "Platform to establish thought leadership.", priority: "Medium", tag: "Networking" }
+                ],
+                threats: [
+                    { id: "t1", text: "Fast AI Automation of Coding", desc: "Basic code generation rapidly commoditizing standard dev work.", priority: "High", tag: "Industry" },
+                    { id: "t2", text: "Increased Global Remote Competition", desc: "Global talent pool competing for remote leadership roles.", priority: "Medium", tag: "Competition" }
+                ],
+                tows: {
+                    SO: [{ id: "tows-so-1", title: "AI-Enhanced Systems Specialization", desc: "Combine senior full-stack skills (S1) with AI architectural knowledge (O1) for high-value leadership." }],
+                    WO: [{ id: "tows-wo-1", title: "Executive Education Sponsorship", desc: "Take on high-visibility tech talks (O2) while completing executive MBA coursework (W1)." }],
+                    ST: [{ id: "tows-st-1", title: "Pivot from Coding to Architectural Strategy", desc: "Shift focus from raw code writing (threatened by AI T1) to team leadership & architectural design (S2)." }],
+                    WT: [{ id: "tows-wt-1", title: "Publish Strategic Tech Case Studies", desc: "Refresh blog/portfolio (W2) with complex system architecture wins to stand out against global talent (T2)." }]
+                }
+            },
+            blank: {
+                title: "New Strategic Canvas",
+                subtitle: "Enter project context and strategic parameters...",
+                strengths: [],
+                weaknesses: [],
+                opportunities: [],
+                threats: [],
+                tows: { SO: [], WO: [], ST: [], WT: [] }
+            }
+        };
+
+        // GLOBAL APP STATE
+        let appState = JSON.parse(localStorage.getItem('swot_pro_state')) || defaultState;
+        let activeFilterPriority = 'all';
+
+        // INITIALIZATION
+        window.onload = function() {
+            renderApp();
+            updateTimestamp();
+        };
+
+        // RENDER ENTIRE APPLICATION
+        function renderApp() {
+            // Render Header Details
+            document.getElementById('projectTitle').innerText = appState.title || "Project Title";
+            document.getElementById('projectSubtitle').innerText = appState.subtitle || "Project Subtitle";
+
+            // Render SWOT Quadrants
+            renderQuadrant('strengths');
+            renderQuadrant('weaknesses');
+            renderQuadrant('opportunities');
+            renderQuadrant('threats');
+
+            // Render TOWS Matrix
+            renderTowsMatrix();
+
+            // Render Metrics & Health Index
+            updateMetrics();
+
+            // Re-initialize Lucide icons
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            // Save to localStorage
+            localStorage.setItem('swot_pro_state', JSON.stringify(appState));
+        }
+
+        // RENDER SINGLE QUADRANT
+        function renderQuadrant(quadrantKey) {
+            const container = document.getElementById(`container-${quadrantKey}`);
+            const countBadge = document.getElementById(`count-${quadrantKey}`);
+            const searchVal = (document.getElementById('searchInput')?.value || '').toLowerCase();
+
+            let items = appState[quadrantKey] || [];
+            countBadge.innerText = items.length;
+
+            // Apply Filters
+            const filteredItems = items.filter(item => {
+                const matchesPriority = (activeFilterPriority === 'all') || (item.priority === activeFilterPriority);
+                const matchesSearch = !searchVal || 
+                    item.text.toLowerCase().includes(searchVal) || 
+                    (item.desc && item.desc.toLowerCase().includes(searchVal)) ||
+                    (item.tag && item.tag.toLowerCase().includes(searchVal));
+                return matchesPriority && matchesSearch;
+            });
+
+            if (filteredItems.length === 0) {
+                container.innerHTML = `
+                    <div class="h-32 flex flex-col items-center justify-center text-slate-400 text-xs border-2 border-dashed border-slate-200 rounded-xl p-4 text-center">
+                        <i data-lucide="inbox" class="w-6 h-6 mb-1 opacity-50"></i>
+                        <span>No points listed yet</span>
+                        <span class="text-[10px] text-slate-400 mt-0.5">Click + or quick input below</span>
+                    </div>
+                `;
+                return;
+            }
+
+            const priorityColors = {
+                High: "bg-rose-100 text-rose-800 border-rose-200",
+                Medium: "bg-amber-100 text-amber-800 border-amber-200",
+                Low: "bg-emerald-100 text-emerald-800 border-emerald-200"
+            };
+
+            container.innerHTML = filteredItems.map(item => `
+                <div draggable="true" 
+                     ondragstart="handleDragStart(event, '${quadrantKey}', '${item.id}')" 
+                     ondragend="handleDragEnd(event)"
+                     class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm hover:shadow-md transition-all group relative cursor-grab active:cursor-grabbing hover:border-slate-300">
+                    
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="space-y-1 flex-1">
+                            <div class="flex items-center flex-wrap gap-1.5">
+                                <span class="font-bold text-xs text-slate-900">${escapeHtml(item.text)}</span>
+                                ${item.tag ? `<span class="px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-medium border border-slate-200">${escapeHtml(item.tag)}</span>` : ''}
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${priorityColors[item.priority] || priorityColors.Medium}">
+                                    ${item.priority}
+                                </span>
+                            </div>
+                            ${item.desc ? `<p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(item.desc)}</p>` : ''}
+                        </div>
+
+                        <!-- Card Hover Actions (no-print) -->
+                        <div class="no-print flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="openEditModal('${quadrantKey}', '${item.id}')" title="Edit Point" class="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors">
+                                <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteItem('${quadrantKey}', '${item.id}')" title="Delete Point" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors">
+                                <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // RENDER TOWS MATRIX CARDS
+        function renderTowsMatrix() {
+            const types = ['SO', 'WO', 'ST', 'WT'];
+            types.forEach(type => {
+                const container = document.getElementById(`tows-${type.toLowerCase()}-list`);
+                const items = appState.tows[type] || [];
+                
+                if (items.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-slate-400 italic py-2">No strategic initiatives mapped yet.</p>`;
+                    return;
+                }
+
+                container.innerHTML = items.map(item => `
+                    <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 relative group hover:bg-white hover:shadow-sm transition-all">
+                        <div class="flex items-start justify-between gap-2">
+                            <h5 class="font-bold text-xs text-slate-900">${escapeHtml(item.title)}</h5>
+                            <div class="no-print flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onclick="editTowsItem('${type}', '${item.id}')" class="p-1 text-slate-400 hover:text-indigo-600 rounded">
+                                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteTowsItem('${type}', '${item.id}')" class="p-1 text-slate-400 hover:text-rose-600 rounded">
+                                    <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        ${item.desc ? `<p class="text-xs text-slate-600 leading-normal">${escapeHtml(item.desc)}</p>` : ''}
+                    </div>
+                `).join('');
+            });
+        }
+
+        // CALCULATE METRICS & OPPORTUNITY HEALTH INDEX
+        function updateMetrics() {
+            const numS = appState.strengths.length;
+            const numW = appState.weaknesses.length;
+            const numO = appState.opportunities.length;
+            const numT = appState.threats.length;
+
+            document.getElementById('statS').innerText = `${numS} Strengths`;
+            document.getElementById('statW').innerText = `${numW} Weaknesses`;
+            document.getElementById('statO').innerText = `${numO} Opps`;
+            document.getElementById('statT').innerText = `${numT} Threats`;
+
+            // Calculate Health / Momentum Score
+            const total = numS + numW + numO + numT;
+            if (total === 0) {
+                document.getElementById('healthIndex').innerText = 'N/A';
+                document.getElementById('healthIndex').className = 'text-sm font-black text-slate-400';
+                return;
+            }
+
+            const positiveScore = (numS * 1.5) + (numO * 1.2);
+            const riskScore = (numW * 1.2) + (numT * 1.5);
+            const ratio = Math.round((positiveScore / (positiveScore + riskScore)) * 100);
+
+            let colorClass = "text-amber-600";
+            if (ratio >= 60) colorClass = "text-emerald-600";
+            if (ratio < 45) colorClass = "text-rose-600";
+
+            document.getElementById('healthIndex').innerText = `${ratio}% Positive`;
+            document.getElementById('healthIndex').className = `text-sm font-black ${colorClass}`;
+        }
+
+        // HEADER EDIT SAVE
+        function saveHeaderDetails() {
+            appState.title = document.getElementById('projectTitle').innerText.trim();
+            appState.subtitle = document.getElementById('projectSubtitle').innerText.trim();
+            localStorage.setItem('swot_pro_state', JSON.stringify(appState));
+            showToast('Header details saved!');
+        }
+
+        // QUICK ADD ITEM HANDLER
+        function addQuickItem(quadrantKey) {
+            const input = document.getElementById(`quickInput-${quadrantKey}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const newItem = {
+                id: 'item_' + Date.now(),
+                text: text,
+                desc: '',
+                priority: 'Medium',
+                tag: ''
+            };
+
+            appState[quadrantKey].push(newItem);
+            input.value = '';
+            renderApp();
+            showToast(`Added to ${quadrantKey}`);
+        }
+
+        function handleQuickKey(e, quadrantKey) {
+            if (e.key === 'Enter') {
+                addQuickItem(quadrantKey);
+            }
+        }
+
+        // MODAL MANAGEMENT FOR SWOT ITEMS
+        function openAddModal(defaultQuadrant = 'strengths') {
+            document.getElementById('modalTitle').innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4 text-indigo-400"></i> Add Strategic Point`;
+            document.getElementById('editingItemId').value = '';
+            document.getElementById('modalQuadrant').value = defaultQuadrant;
+            document.getElementById('modalText').value = '';
+            document.getElementById('modalDesc').value = '';
+            document.getElementById('modalPriority').value = 'Medium';
+            document.getElementById('modalTag').value = '';
+
+            document.getElementById('itemModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openEditModal(quadrantKey, itemId) {
+            const item = appState[quadrantKey].find(i => i.id === itemId);
+            if (!item) return;
+
+            document.getElementById('modalTitle').innerHTML = `<i data-lucide="edit" class="w-4 h-4 text-indigo-400"></i> Edit Strategic Point`;
+            document.getElementById('editingItemId').value = itemId;
+            document.getElementById('modalQuadrant').value = quadrantKey;
+            document.getElementById('modalText').value = item.text;
+            document.getElementById('modalDesc').value = item.desc || '';
+            document.getElementById('modalPriority').value = item.priority || 'Medium';
+            document.getElementById('modalTag').value = item.tag || '';
+
+            document.getElementById('itemModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('itemModal').classList.add('hidden');
+        }
+
+        function saveModalItem(e) {
+            e.preventDefault();
+            const itemId = document.getElementById('editingItemId').value;
+            const targetQuadrant = document.getElementById('modalQuadrant').value;
+            const text = document.getElementById('modalText').value.trim();
+            const desc = document.getElementById('modalDesc').value.trim();
+            const priority = document.getElementById('modalPriority').value;
+            const tag = document.getElementById('modalTag').value.trim();
+
+            if (!text) return;
+
+            if (itemId) {
+                // Remove from all quadrants first to handle quadrant moves in edit
+                ['strengths', 'weaknesses', 'opportunities', 'threats'].forEach(q => {
+                    appState[q] = appState[q].filter(i => i.id !== itemId);
+                });
+
+                appState[targetQuadrant].push({
+                    id: itemId,
+                    text,
+                    desc,
+                    priority,
+                    tag
+                });
+                showToast('Item updated successfully');
+            } else {
+                appState[targetQuadrant].push({
+                    id: 'item_' + Date.now(),
+                    text,
+                    desc,
+                    priority,
+                    tag
+                });
+                showToast('New item added');
+            }
+
+            closeModal();
+            renderApp();
+        }
+
+        function deleteItem(quadrantKey, itemId) {
+            appState[quadrantKey] = appState[quadrantKey].filter(i => i.id !== itemId);
+            renderApp();
+            showToast('Item removed', 'warning');
+        }
+
+        // TOWS STRATEGY MODAL LOGIC
+        function addTowsStrategy(type) {
+            document.getElementById('towsTypeInput').value = type;
+            document.getElementById('towsItemIdInput').value = '';
+            document.getElementById('towsTitleInput').value = '';
+            document.getElementById('towsDescInput').value = '';
+            document.getElementById('towsModal').classList.remove('hidden');
+        }
+
+        function editTowsItem(type, id) {
+            const item = (appState.tows[type] || []).find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('towsTypeInput').value = type;
+            document.getElementById('towsItemIdInput').value = id;
+            document.getElementById('towsTitleInput').value = item.title;
+            document.getElementById('towsDescInput').value = item.desc || '';
+            document.getElementById('towsModal').classList.remove('hidden');
+        }
+
+        function closeTowsModal() {
+            document.getElementById('towsModal').classList.add('hidden');
+        }
+
+        function saveTowsItem(e) {
+            e.preventDefault();
+            const type = document.getElementById('towsTypeInput').value;
+            const id = document.getElementById('towsItemIdInput').value;
+            const title = document.getElementById('towsTitleInput').value.trim();
+            const desc = document.getElementById('towsDescInput').value.trim();
+
+            if (!title) return;
+
+            if (!appState.tows[type]) appState.tows[type] = [];
+
+            if (id) {
+                const item = appState.tows[type].find(i => i.id === id);
+                if (item) {
+                    item.title = title;
+                    item.desc = desc;
+                }
+            } else {
+                appState.tows[type].push({
+                    id: 'tows_' + Date.now(),
+                    title,
+                    desc
+                });
+            }
+
+            closeTowsModal();
+            renderApp();
+            showToast('Tows strategy saved!');
+        }
+
+        function deleteTowsItem(type, id) {
+            if (appState.tows[type]) {
+                appState.tows[type] = appState.tows[type].filter(i => i.id !== id);
+                renderApp();
+                showToast('TOWS item removed', 'warning');
+            }
+        }
+
+        // DRAG AND DROP HANDLERS
+        let draggedItemInfo = null;
+
+        function handleDragStart(e, quadrantKey, itemId) {
+            draggedItemInfo = { quadrantKey, itemId };
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', JSON.stringify(draggedItemInfo));
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, targetQuadrant) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+
+            if (!draggedItemInfo) return;
+
+            const { quadrantKey, itemId } = draggedItemInfo;
+            if (quadrantKey === targetQuadrant) return;
+
+            // Find item
+            const itemIndex = appState[quadrantKey].findIndex(i => i.id === itemId);
+            if (itemIndex > -1) {
+                const [item] = appState[quadrantKey].splice(itemIndex, 1);
+                appState[targetQuadrant].push(item);
+                renderApp();
+                showToast(`Moved item to ${targetQuadrant}`);
+            }
+            draggedItemInfo = null;
+        }
+
+        // FILTER AND SEARCH
+        function filterItems() {
+            renderApp();
+        }
+
+        function setPriorityFilter(priority) {
+            activeFilterPriority = priority;
+
+            // Update UI buttons styling
+            ['all', 'High', 'Medium', 'Low'].forEach(p => {
+                const btn = document.getElementById(`filterBtn${p.charAt(0).toUpperCase() + p.slice(1)}`);
+                if (btn) {
+                    if (p === priority) {
+                        btn.className = "px-2.5 py-1 rounded-md font-medium bg-slate-800 text-white transition-colors";
+                    } else {
+                        btn.className = "px-2.5 py-1 rounded-md font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors";
+                    }
+                }
+            });
+
+            renderApp();
+        }
+
+        // VIEW SWITCHING (SWOT vs TOWS)
+        function switchView(viewName) {
+            const swotGrid = document.getElementById('swotGridView');
+            const towsGrid = document.getElementById('towsMatrixView');
+
+            const viewSwotBtn = document.getElementById('viewSwotBtn');
+            const viewTowsBtn = document.getElementById('viewTowsBtn');
+            const mobileSwot = document.getElementById('mobileViewSwotBtn');
+            const mobileTows = document.getElementById('mobileViewTowsBtn');
+
+            if (viewName === 'swot') {
+                swotGrid.classList.remove('hidden');
+                towsGrid.classList.add('hidden');
+
+                viewSwotBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-all bg-indigo-600 text-white shadow-sm";
+                viewTowsBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white flex items-center gap-1.5 transition-all";
+
+                mobileSwot.className = "flex-1 py-1 text-xs font-semibold rounded text-center bg-indigo-600 text-white";
+                mobileTows.className = "flex-1 py-1 text-xs font-semibold rounded text-center text-slate-400 bg-slate-800";
+            } else {
+                swotGrid.classList.add('hidden');
+                towsGrid.classList.remove('hidden');
+
+                viewSwotBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white flex items-center gap-1.5 transition-all";
+                viewTowsBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-all bg-indigo-600 text-white shadow-sm";
+
+                mobileSwot.className = "flex-1 py-1 text-xs font-semibold rounded text-center text-slate-400 bg-slate-800";
+                mobileTows.className = "flex-1 py-1 text-xs font-semibold rounded text-center bg-indigo-600 text-white";
+            }
+        }
+
+        // LOAD PRESET TEMPLATES
+        function loadPresetTemplate(templateKey) {
+            if (!templates[templateKey]) return;
+            if (confirm(`Load "${templateKey}" template? Current edits will be replaced.`)) {
+                appState = JSON.parse(JSON.stringify(templates[templateKey]));
+                renderApp();
+                showToast(`Loaded template: ${templateKey}`);
+                document.getElementById('templateSelect').value = '';
+            }
+        }
+
+        // CLEAR ALL DATA
+        function confirmClearAll() {
+            if (confirm("Are you sure you want to clear all strategic items and reset canvas?")) {
+                appState = {
+                    title: "Untitled Strategy Project",
+                    subtitle: "Strategic SWOT Analysis",
+                    strengths: [],
+                    weaknesses: [],
+                    opportunities: [],
+                    threats: [],
+                    tows: { SO: [], WO: [], ST: [], WT: [] }
+                };
+                renderApp();
+                showToast('Canvas cleared', 'warning');
+            }
+        }
+
+        // EXPORT / IMPORT JSON DATA
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `SWOT_Analysis_${(appState.title || 'Export').replace(/\s+/g, '_')}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast('JSON Exported successfully!');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && (imported.strengths || imported.title)) {
+                        appState = Object.assign({}, defaultState, imported);
+                        renderApp();
+                        showToast('JSON Data Imported Successfully!');
+                    } else {
+                        alert("Invalid SWOT data format.");
+                    }
+                } catch (err) {
+                    alert("Failed to parse JSON file.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // EXPORT PNG IMAGE VIA HTML2CANVAS
+        function exportImage() {
+            showToast('Generating high-res image snapshot...');
+            const captureArea = document.querySelector('.print-container');
+            
+            // Hide no-print elements temporarily
+            const noPrintElems = document.querySelectorAll('.no-print');
+            noPrintElems.forEach(el => el.style.visibility = 'hidden');
+
+            html2canvas(captureArea, {
+                scale: 2,
+                backgroundColor: '#f8fafc',
+                useCORS: true
+            }).then(canvas => {
+                noPrintElems.forEach(el => el.style.visibility = 'visible');
+                
+                const link = document.createElement('a');
+                link.download = `SWOT_Canvas_${(appState.title || 'Strategy').replace(/\s+/g, '_')}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('Image downloaded!');
+            }).catch(err => {
+                noPrintElems.forEach(el => el.style.visibility = 'visible');
+                showToast('Export image failed', 'error');
+            });
+        }
+
+        // TOAST NOTIFICATIONS
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let bgClass = "bg-slate-900 text-white border-slate-700";
+            if (type === 'warning') bgClass = "bg-amber-900 text-amber-100 border-amber-700";
+            if (type === 'error') bgClass = "bg-rose-900 text-rose-100 border-rose-700";
+
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold border ${bgClass} transition-all transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i data-lucide="info" class="w-4 h-4"></i> <span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            if (window.lucide) lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // HELPER FUNCTIONS
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('timestampSpan').innerText = `Updated: ${now.toLocaleDateString()} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, "&amp;")
+                      .replace(/</g, "&lt;")
+                      .replace(/>/g, "&gt;")
+                      .replace(/"/g, "&quot;")
+                      .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

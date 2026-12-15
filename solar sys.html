@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Pixel Solar System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #020204;
+            color: #00ff66;
+            font-family: "Courier New", Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* CRT Screen Shell */
+        .crt-frame {
+            position: relative;
+            padding: 16px;
+            background: #141418;
+            border: 4px solid #2a2a35;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9), inset 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Canvas setup forcing pixelated rendering */
+        canvas {
+            display: block;
+            background-color: #000000;
+            image-rendering: optimizeSpeed;             /* Older FF */
+            image-rendering: -moz-crisp-edges;          /* Firefox */
+            image-rendering: -o-crisp-edges;            /* Opera */
+            image-rendering: -webkit-optimize-contrast; /* Safari */
+            image-rendering: pixelated;                 /* Standard */
+            -ms-interpolation-mode: nearest-neighbor;   /* IE */
+            width: 600px;
+            height: 600px;
+            border: 2px solid #111;
+        }
+
+        /* Scanline Overlay */
+        .crt-frame::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 16px; left: 16px; right: 16px; bottom: 16px;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        .hud {
+            margin-top: 14px;
+            display: flex;
+            justify-content: space-between;
+            width: 600px;
+            font-size: 12px;
+            text-transform: uppercase;
+            text-shadow: 0 0 5px #00ff66;
+        }
+
+        .controls {
+            margin-top: 10px;
+            font-size: 11px;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="crt-frame">
+        <canvas id="space" width="250" height="250"></canvas>
+    </div>
+
+    <div class="hud">
+        <span>SYS.ORBIT // V1.0</span>
+        <span id="speed-display">SPEED: 1.0X</span>
+    </div>
+    
+    <div class="controls">
+        [CLICK/TAP] SPEED TOGGLE
+    </div>
+
+    <script>
+        const canvas = document.getElementById('space');
+        const ctx = canvas.getContext('2d');
+        const speedDisplay = document.getElementById('speed-display');
+
+        // Turn off all native anti-aliasing
+        ctx.imageSmoothingEnabled = false;
+
+        const CENTER_X = Math.floor(canvas.width / 2);
+        const CENTER_Y = Math.floor(canvas.height / 2);
+
+        let speedMultiplier = 1.0;
+
+        // Toggle speed on click
+        document.body.addEventListener('click', () => {
+            if (speedMultiplier === 1.0) speedMultiplier = 2.5;
+            else if (speedMultiplier === 2.5) speedMultiplier = 0.2;
+            else speedMultiplier = 1.0;
+            
+            speedDisplay.textContent = `SPEED: ${speedMultiplier.toFixed(1)}X`;
+        });
+
+        // Celestial bodies configuration
+        const planets = [
+            { name: "Mercury", orbit: 18,  radius: 1, speed: 0.04,  color: "#a6a6a6", angle: 0.5 },
+            { name: "Venus",   orbit: 28,  radius: 2, speed: 0.025, color: "#e6c280", angle: 2.1 },
+            { name: "Earth",   orbit: 40,  radius: 2, speed: 0.015, color: "#2b83d9", angle: 4.3 },
+            { name: "Mars",    orbit: 54,  radius: 1, speed: 0.01,  color: "#d94b2b", angle: 1.2 },
+            { name: "Jupiter", orbit: 72,  radius: 4, speed: 0.005, color: "#d99b6c", angle: 3.7 },
+            { name: "Saturn",  orbit: 90,  radius: 3, speed: 0.003, color: "#e6d79c", angle: 5.0, ring: true },
+            { name: "Uranus",  orbit: 106, radius: 2, speed: 0.002, color: "#6cd9d9", angle: 0.8 },
+            { name: "Neptune", orbit: 120, radius: 2, speed: 0.001, color: "#2b3bd9", angle: 2.9 }
+        ];
+
+        // Midpoint circle algorithm for pixel-perfect non-aliased orbit rings
+        function drawPixelOrbit(cx, cy, radius, color) {
+            ctx.fillStyle = color;
+            let x = radius;
+            let y = 0;
+            let err = 0;
+
+            while (x >= y) {
+                // Draw single pixel dots around the circle circumference
+                ctx.fillRect(cx + x, cy + y, 1, 1);
+                ctx.fillRect(cx + y, cy + x, 1, 1);
+                ctx.fillRect(cx - y, cy + x, 1, 1);
+                ctx.fillRect(cx - x, cy + y, 1, 1);
+                ctx.fillRect(cx - x, cy - y, 1, 1);
+                ctx.fillRect(cx - y, cy - x, 1, 1);
+                ctx.fillRect(cx + y, cy - x, 1, 1);
+                ctx.fillRect(cx + x, cy - y, 1, 1);
+
+                if (err <= 0) {
+                    y += 1;
+                    err += 2 * y + 1;
+                }
+                if (err > 0) {
+                    x -= 1;
+                    err -= 2 * x + 1;
+                }
+            }
+        }
+
+        // Custom algorithm to fill pixelated planet circles without smoothing
+        function drawPixelBody(cx, cy, radius, color) {
+            ctx.fillStyle = color;
+            for (let y = -radius; y <= radius; y++) {
+                for (let x = -radius; x <= radius; x++) {
+                    if (x * x + y * y <= radius * radius) {
+                        ctx.fillRect(cx + x, cy + y, 1, 1);
+                    }
+                }
+            }
+        }
+
+        // Generate static star field
+        const stars = [];
+        for (let i = 0; i < 40; i++) {
+            stars.push({
+                x: Math.floor(Math.random() * canvas.width),
+                y: Math.floor(Math.random() * canvas.height),
+                color: Math.random() > 0.4 ? "#333344" : "#666688"
+            });
+        }
+
+        function drawStars() {
+            stars.forEach(star => {
+                ctx.fillStyle = star.color;
+                ctx.fillRect(star.x, star.y, 1, 1);
+            });
+        }
+
+        // Main animation render loop
+        function render() {
+            // Clear screen
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Background Stars
+            drawStars();
+
+            // Draw Sun (Center)
+            drawPixelBody(CENTER_X, CENTER_Y, 6, "#ffe600");
+
+            // Process and draw planets
+            planets.forEach(planet => {
+                // 1. Render orbit path
+                drawPixelOrbit(CENTER_X, CENTER_Y, planet.orbit, "#1a1a24");
+
+                // 2. Advance planet position
+                planet.angle += planet.speed * speedMultiplier;
+
+                // 3. Compute discrete pixel coordinates
+                const px = Math.floor(CENTER_X + planet.orbit * Math.cos(planet.angle));
+                const py = Math.floor(CENTER_Y + planet.orbit * Math.sin(planet.angle));
+
+                // 4. Draw Saturn's ring if applicable
+                if (planet.ring) {
+                    ctx.fillStyle = "#8c7d5c";
+                    ctx.fillRect(px - 5, py, 11, 1);
+                }
+
+                // 5. Draw planet body
+                drawPixelBody(px, py, planet.radius, planet.color);
+            });
+
+            requestAnimationFrame(render);
+        }
+
+        // Start App
+        render();
+    </script>
+</body>
+</html>

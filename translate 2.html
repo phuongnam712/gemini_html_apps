@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multilingual Nuance Finder</title>
+    
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #0076ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result-card {
+            margin-top: 15px;
+            padding: 15px;
+            border-left: 4px solid #0076ff;
+            background: #f0f7ff;
+            border-radius: 0 4px 4px 0;
+        }
+        .lang-title {
+            font-weight: bold;
+            color: #0056b3;
+            text-transform: uppercase;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>English to Multilingual Nuance Finder</h2>
+    <p>Enter any text to get real-time translations from Google Translate.</p>
+    
+    <div class="search-box">
+        <input type="text" id="search-input" placeholder="Enter text to translate (Press Enter or click Run)...">
+        <button id="run-btn">Run</button>
+    </div>
+
+    <div id="output-area"></div>
+</div>
+
+<script>
+    // Target languages mapping
+    const languages = {
+        "Chinese (Simplified)": "zh-CN",
+        "French": "fr",
+        "German": "de",
+        "Italian": "it",
+        "Japanese": "ja",
+        "Korean": "ko",
+        "Spanish": "es",
+        "Vietnamese": "vi"
+    };
+
+    // Main execution function
+    async function translateText() {
+        const inputField = document.getElementById("search-input");
+        const outputDiv = document.getElementById("output-area");
+        const text = inputField.value.trim();
+
+        if (!text) {
+            outputDiv.innerHTML = "<p class='error'>Please enter some text first!</p>";
+            return;
+        }
+
+        // Show loading state
+        outputDiv.innerHTML = "<p class='loading'>Fetching translations from Google Translate...</p>";
+
+        let htmlContent = `<h3>Translations for "${text}":</h3>`;
+
+        try {
+            // Fetch translations concurrently for better speed
+            const translationPromises = Object.entries(languages).map(async ([langName, langCode]) => {
+                // Using Google Translate's public single element API endpoint
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${langCode}&dt=t&q=${encodeURIComponent(text)}`;
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`Failed to fetch translation for ${langName}`);
+                
+                const data = await response.json();
+                
+                // Google Translate single API returns nested arrays where data[0] contains the translations
+                // We map and join in case the input spans across multiple paragraphs/sentences
+                const translatedText = data[0].map(item => item[0]).join('');
+                
+                return { langName, translatedText };
+            });
+
+            const results = await Promise.all(translationPromises);
+
+            // Construct result cards
+            results.forEach(result => {
+                htmlContent += `
+                    <div class="result-card">
+                        <div class="lang-title">${result.langName}</div>
+                        <div>${result.translatedText}</div>
+                    </div>`;
+            });
+
+            outputDiv.innerHTML = htmlContent;
+
+        } catch (error) {
+            outputDiv.innerHTML = `<p class='error'>Error fetching translation. Please check your internet connection or try again later.</p>`;
+            console.error(error);
+        }
+    }
+
+    // Event Listener 1: Clicking the button
+    document.getElementById("run-btn").addEventListener("click", translateText);
+
+    // Event Listener 2: Pressing the "Enter" key in the input element
+    document.getElementById("search-input").addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault(); // Prevents default form submissions if any
+            translateText();
+        }
+    });
+</script>
+
+</body>
+</html>

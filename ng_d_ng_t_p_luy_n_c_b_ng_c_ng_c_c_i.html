@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitViet — Huấn Luyện Viên Ảo Cơ Bụng, Cơ Ngực & Cơ Đùi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tùy chỉnh thanh cuộn và hiệu ứng chuyển động mượt mà */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.75; filter: drop-shadow(0 0 6px currentColor); }
+            50% { opacity: 1; filter: drop-shadow(0 0 14px currentColor); }
+        }
+        .muscle-glow {
+            animation: pulseGlow 1.6s ease-in-out infinite;
+        }
+        .body-zone {
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .body-zone:hover {
+            filter: brightness(1.3) drop-shadow(0 0 10px currentColor);
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.25s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+
+    <!-- Thanh điều hướng trên cùng -->
+    <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-lg border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Thương hiệu -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-black text-lg">
+                    FV
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+                        FitViet Studio
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Đồ họa mô phỏng trực quan • Cơ Bụng • Cơ Ngực • Cơ Đùi</p>
+                </div>
+            </div>
+
+            <!-- Điều khiển nhanh: Độ khó, Âm thanh & Lộ trình 15 phút -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <!-- Chọn cấp độ -->
+                <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1" role="group" aria-label="Chọn cấp độ tập luyện">
+                    <button onclick="setDifficulty('beginner')" id="diff-beginner" class="diff-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                        Cơ bản
+                    </button>
+                    <button onclick="setDifficulty('intermediate')" id="diff-intermediate" class="diff-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                        Trung bình
+                    </button>
+                    <button onclick="setDifficulty('advanced')" id="diff-advanced" class="diff-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                        Nâng cao
+                    </button>
+                </div>
+
+                <!-- Nút bật/tắt âm thanh -->
+                <button onclick="toggleMute()" id="muteBtn" title="Bật/Tắt âm thanh hướng dẫn"
+                    class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition-all flex items-center gap-1.5 text-xs font-medium">
+                    <span id="muteIcon">🔊</span>
+                    <span class="hidden md:inline" id="muteLabel">Âm thanh</span>
+                </button>
+
+                <!-- Nút tập lộ trình tự động -->
+                <button onclick="startGuidedRoutine()"
+                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition-all flex items-center gap-2 active:scale-95">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                    </svg>
+                    <span>Tập Lộ Trình</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Khu vực Tổng quan: Sơ đồ cơ thể tương tác + Tiến độ hôm nay -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- Thẻ Sơ đồ cơ thể tương tác (Interactive Body Map) -->
+            <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-5 shadow-xl">
+                <!-- Hình minh họa giải phẫu SVG tương tác -->
+                <div class="relative w-40 h-64 shrink-0 bg-slate-950/90 rounded-2xl border border-slate-800/90 flex items-center justify-center p-2">
+                    <svg viewBox="0 0 180 300" class="w-full h-full">
+                        <!-- Lưới nền công nghệ -->
+                        <defs>
+                            <pattern id="gridPattern" width="20" height="20" patternUnits="userSpaceOnUse">
+                                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.6"/>
+                            </pattern>
+                        </defs>
+                        <rect width="180" height="300" fill="url(#gridPattern)" rx="12" />
+
+                        <!-- Bóng cơ thể người chuẩn giải phẫu -->
+                        <!-- Đầu & Cổ -->
+                        <circle cx="90" cy="30" r="16" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                        <rect x="83" y="45" width="14" height="12" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                        
+                        <!-- Vai & Cánh tay -->
+                        <path d="M54 62 Q40 66 36 92 L28 145 Q27 152 33 153 Q39 154 42 146 L52 100" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                        <path d="M126 62 Q140 66 144 92 L152 145 Q153 152 147 153 Q141 154 138 146 L128 100" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+
+                        <!-- Thân mình nền -->
+                        <path d="M55 58 L125 58 L118 152 L62 152 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+
+                        <!-- Cẳng chân & Bàn chân -->
+                        <path d="M64 225 L62 276 L54 284 L74 284 L76 225 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                        <path d="M116 225 L118 276 L126 284 L106 284 L104 225 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+
+                        <!-- VÙNG 1: CƠ NGỰC (CHEST) - Có thể bấm chọn -->
+                        <g onclick="selectCategory('chest')" class="body-zone text-rose-500" id="map-chest">
+                            <path d="M60 64 Q75 62 88 67 L88 92 Q72 95 59 86 Z" fill="rgba(244, 63, 94, 0.35)" stroke="#f43f5e" stroke-width="2"/>
+                            <path d="M120 64 Q105 62 92 67 L92 92 Q108 95 121 86 Z" fill="rgba(244, 63, 94, 0.35)" stroke="#f43f5e" stroke-width="2"/>
+                            <circle cx="74" cy="77" r="2.5" fill="#fda4af"/>
+                            <circle cx="106" cy="77" r="2.5" fill="#fda4af"/>
+                        </g>
+
+                        <!-- VÙNG 2: CƠ BỤNG (ABS) - Có thể bấm chọn -->
+                        <g onclick="selectCategory('abs')" class="body-zone text-amber-400" id="map-abs">
+                            <rect x="74" y="96" width="14" height="14" rx="3" fill="rgba(251, 191, 36, 0.35)" stroke="#fbbf24" stroke-width="1.8"/>
+                            <rect x="92" y="96" width="14" height="14" rx="3" fill="rgba(251, 191, 36, 0.35)" stroke="#fbbf24" stroke-width="1.8"/>
+                            <rect x="75" y="113" width="13" height="14" rx="3" fill="rgba(251, 191, 36, 0.35)" stroke="#fbbf24" stroke-width="1.8"/>
+                            <rect x="92" y="113" width="13" height="14" rx="3" fill="rgba(251, 191, 36, 0.35)" stroke="#fbbf24" stroke-width="1.8"/>
+                            <rect x="77" y="130" width="11" height="16" rx="3" fill="rgba(251, 191, 36, 0.35)" stroke="#fbbf24" stroke-width="1.8"/>
+                            <rect x="92" y="130" width="11" height="16" rx="3" fill="rgba(251, 191, 36, 0.35)" stroke="#fbbf24" stroke-width="1.8"/>
+                        </g>
+
+                        <!-- VÙNG 3: CƠ ĐÙI (THIGHS) - Có thể bấm chọn -->
+                        <g onclick="selectCategory('thighs')" class="body-zone text-emerald-400" id="map-thighs">
+                            <path d="M62 155 L86 155 L83 222 L62 222 Q58 188 62 155 Z" fill="rgba(16, 185, 129, 0.35)" stroke="#10b981" stroke-width="2"/>
+                            <path d="M118 155 L94 155 L97 222 L118 222 Q122 188 118 155 Z" fill="rgba(16, 185, 129, 0.35)" stroke="#10b981" stroke-width="2"/>
+                            <line x1="74" y1="164" x2="72" y2="212" stroke="#6ee7b7" stroke-width="1.2" stroke-dasharray="3 3"/>
+                            <line x1="106" y1="164" x2="108" y2="212" stroke="#6ee7b7" stroke-width="1.2" stroke-dasharray="3 3"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Chú thích & chọn nhanh nhóm cơ -->
+                <div class="flex-1 space-y-3 text-center sm:text-left">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-xs font-semibold text-slate-300">
+                        🎯 Sơ đồ cơ thể tương tác
+                    </span>
+                    <h2 class="text-base sm:text-lg font-bold text-white leading-snug">
+                        Chạm vào vùng cơ trên mô hình để lọc bài tập
+                    </h2>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Mỗi bài tập đều có hình động mô phỏng chuyển động từng nhịp và vùng cơ phát sáng giúp bạn dễ dàng tập đúng tư thế tại nhà.
+                    </p>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button onclick="selectCategory('chest')" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-left transition-all">
+                            <div class="w-2.5 h-2.5 rounded-full bg-rose-500 mb-1"></div>
+                            <div class="text-xs font-bold text-rose-300">Cơ Ngực</div>
+                            <div class="text-[11px] text-slate-400">5 động tác</div>
+                        </button>
+                        <button onclick="selectCategory('abs')" class="p-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-left transition-all">
+                            <div class="w-2.5 h-2.5 rounded-full bg-amber-400 mb-1"></div>
+                            <div class="text-xs font-bold text-amber-300">Cơ Bụng</div>
+                            <div class="text-[11px] text-slate-400">5 động tác</div>
+                        </button>
+                        <button onclick="selectCategory('thighs')" class="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-left transition-all">
+                            <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 mb-1"></div>
+                            <div class="text-xs font-bold text-emerald-300">Cơ Đùi</div>
+                            <div class="text-[11px] text-slate-400">5 động tác</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thẻ Tiến độ hôm nay & Bộ điều khiển mô phỏng -->
+            <div class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-xl">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Tiến độ luyện tập hôm nay</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">
+                            Đã hoàn thành <span id="completedCount" class="text-emerald-400">0</span> / <span id="totalCount">15</span> bài tập
+                        </h2>
+                    </div>
+                    <button onclick="resetProgress()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition-all">
+                        Đặt lại tiến độ
+                    </button>
+                </div>
+
+                <!-- Thanh tiến trình -->
+                <div class="space-y-2">
+                    <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                        <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span id="progressMotivation">Hãy chọn nhóm cơ bên dưới và bắt đầu bài đầu tiên!</span>
+                        <span id="progressPercent" class="font-mono font-bold text-slate-200">0%</span>
+                    </div>
+                </div>
+
+                <!-- Thanh điều khiển tốc độ hoạt họa mô phỏng toàn cục -->
+                <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-lg">🎬</span>
+                        <div>
+                            <div class="text-xs font-bold text-slate-200">Điều khiển mô phỏng hình động</div>
+                            <div class="text-[11px] text-slate-400">Chuyển sang tốc độ chậm 0.5x để quan sát kỹ khớp và nhịp thở</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleDemoPlay()" id="globalPlayBtn"
+                            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white flex items-center gap-1.5 transition-all">
+                            <span id="globalPlayIcon">⏸</span>
+                            <span id="globalPlayText">Tạm dừng</span>
+                        </button>
+                        <button onclick="setDemoSpeed(0.5)" id="speed-0.5"
+                            class="speed-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all">
+                            0.5x Chậm
+                        </button>
+                        <button onclick="setDemoSpeed(1)" id="speed-1"
+                            class="speed-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all">
+                            1.0x Chuẩn
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Thanh Tab lọc nhóm cơ -->
+        <nav class="flex items-center gap-2 overflow-x-auto pb-1" aria-label="Bộ lọc nhóm cơ">
+            <button onclick="selectCategory('all')" id="tab-all"
+                class="cat-tab shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border">
+                🔥 Tất Cả (15 Bài)
+            </button>
+            <button onclick="selectCategory('abs')" id="tab-abs"
+                class="cat-tab shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border">
+                ⚡ Cơ Bụng (5 Bài)
+            </button>
+            <button onclick="selectCategory('chest')" id="tab-chest"
+                class="cat-tab shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border">
+                💪 Cơ Ngực (5 Bài)
+            </button>
+            <button onclick="selectCategory('thighs')" id="tab-thighs"
+                class="cat-tab shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border">
+                🦵 Cơ Đùi (5 Bài)
+            </button>
+        </nav>
+
+        <!-- Lưới hiển thị các thẻ bài tập trực quan -->
+        <section id="exerciseGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <!-- Các thẻ bài tập được render tự động bằng JavaScript -->
+        </section>
+
+    </main>
+
+    <!-- Hộp thoại Huấn Luyện Viên Tương Tác Toàn Màn Hình (Interactive Workout Player Modal) -->
+    <div id="workoutModal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl hidden flex flex-col">
+        <!-- Header Modal -->
+        <div class="px-4 sm:px-8 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/70">
+            <div class="flex items-center gap-3">
+                <span id="modalBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                    Cơ Bụng
+                </span>
+                <span id="modalStepCounter" class="text-xs sm:text-sm font-mono text-slate-400">
+                    Bài 1 / 1
+                </span>
+            </div>
+            <button onclick="closeWorkoutModal()"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+                <span>✕ Kết thúc</span>
+            </button>
+        </div>
+
+        <!-- Thân Modal: Mô phỏng lớn + Đồng hồ đếm ngược + Hướng dẫn -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
+            <div class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                
+                <!-- Khung đồ họa mô phỏng cỡ lớn bên trái -->
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 id="modalTitle" class="text-xl sm:text-2xl font-extrabold text-white">Gập Bụng Cơ Bản</h3>
+                        <span id="modalPhasePill" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Thở ra • Siết cơ bụng
+                        </span>
+                    </div>
+
+                    <!-- Khung SVG động cỡ lớn -->
+                    <div id="modalSvgStage" class="w-full h-64 sm:h-80 bg-slate-950 rounded-2xl border border-slate-800/90 flex items-center justify-center overflow-hidden relative">
+                        <!-- SVG được vẽ liên tục ở 60fps -->
+                    </div>
+
+                    <!-- Mẹo nhịp thở & lưu ý nhanh -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+                            <div class="font-bold text-cyan-400 mb-1">🌬️ Nhịp thở chuẩn:</div>
+                            <p id="modalBreath" class="text-slate-300 leading-relaxed"></p>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+                            <div class="font-bold text-rose-400 mb-1">⚠️ Tránh lỗi sai:</div>
+                            <p id="modalMistake" class="text-slate-300 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng điều khiển thời gian & đếm nhịp bên phải -->
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col items-center text-center space-y-5">
+                    <div id="modalStateTitle" class="text-sm font-bold uppercase tracking-widest text-emerald-400">
+                        ĐANG TẬP LUYỆN
+                    </div>
+
+                    <!-- Vòng tròn đếm ngược tiến độ -->
+                    <div class="relative w-44 h-44 flex items-center justify-center">
+                        <svg class="w-full h-full" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="52" fill="none" stroke="#1e293b" stroke-width="8" />
+                            <circle id="timerRing" class="progress-ring-circle" cx="60" cy="60" r="52" fill="none"
+                                stroke="#10b981" stroke-width="8" stroke-linecap="round"
+                                stroke-dasharray="326.72" stroke-dashoffset="0" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="timerDisplay" class="text-4xl sm:text-5xl font-black font-mono text-white">30s</span>
+                            <span id="targetRepLabel" class="text-xs font-semibold text-slate-400 mt-1">Mục tiêu: 12 lần</span>
+                        </div>
+                    </div>
+
+                    <!-- Các bước thực hiện ngắn gọn -->
+                    <div class="w-full text-left bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-2">
+                        <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">Hướng dẫn từng bước:</div>
+                        <ul id="modalStepsList" class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                        </ul>
+                    </div>
+
+                    <!-- Nút điều khiển phiên tập -->
+                    <div class="w-full grid grid-cols-3 gap-2.5 pt-1">
+                        <button onclick="prevWorkoutStep()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-all">
+                            ⏮ Trước
+                        </button>
+                        <button onclick="toggleTimerPause()" id="timerPauseBtn"
+                            class="py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs sm:text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition-all">
+                            ⏸ Tạm dừng
+                        </button>
+                        <button onclick="completeAndNextStep()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-300 transition-all">
+                            Xong ⏭
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo Toast nhỏ gọn (Thay thế hoàn toàn alert()) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="bg-slate-900 border border-emerald-500/40 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+            <span class="text-emerald-400 text-base">✅</span>
+            <span id="toastMessage">Đã lưu tiến độ!</span>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+         * 1. DỮ LIỆU 15 BÀI TẬP CHUYÊN SÂU (CƠ BỤNG, CƠ NGỰC, CƠ ĐÙI)
+         * ========================================================================= */
+        const EXERCISES = [
+            // --- NHÓM 1: CƠ BỤNG (ABS) ---
+            {
+                id: 'abs-crunch',
+                category: 'abs',
+                categoryName: 'Cơ Bụng',
+                name: 'Gập Bụng Cơ Bản (Crunches)',
+                subtitle: 'Tác động trực tiếp cơ bụng trên (Rectus Abdominis)',
+                animType: 'crunch',
+                reps: { beginner: '12 lần', intermediate: '18 lần', advanced: '25 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Hạ vai nhẹ xuống', 'Thở ra • Cuộn vai siết bụng'],
+                steps: [
+                    'Nằm ngửa trên thảm, co đầu gối góc 90 độ, hai bàn chân đặt phẳng trên sàn.',
+                    'Đặt nhẹ các đầu ngón tay sau mang tai hoặc bắt chéo trước ngực.',
+                    'Siết chặt cơ bụng, cuộn phần vai và lưng trên rời khỏi sàn khoảng 30 độ.',
+                    'Giữ 1 giây ở đỉnh động tác rồi hạ xuống có kiểm soát.'
+                ],
+                breathing: 'Thở mạnh ra bằng miệng khi cuộn người lên; hít sâu bằng mũi khi hạ vai xuống.',
+                mistake: 'Không dùng tay kéo mạnh cổ hoặc giật lưng dưới khỏi mặt sàn.'
+            },
+            {
+                id: 'abs-leg-raise',
+                category: 'abs',
+                categoryName: 'Cơ Bụng',
+                name: 'Nâng Chân Thẳng (Leg Raises)',
+                subtitle: 'Đánh tan mỡ và làm săn chắc cơ bụng dưới',
+                animType: 'legRaise',
+                reps: { beginner: '10 lần', intermediate: '15 lần', advanced: '20 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Hạ chân chậm gần sàn', 'Thở ra • Nâng chân vuông góc'],
+                steps: [
+                    'Nằm ngửa thẳng người, hai tay duỗi dọc thân hoặc lót nhẹ dưới hông để bảo vệ thắt lưng.',
+                    'Giữ hai chân khép sát và duỗi thẳng (có thể hơi chùng nhẹ gối nếu mới tập).',
+                    'Dùng lực cơ bụng dưới nâng hai chân lên vuông góc 90 độ với mặt sàn.',
+                    'Hạ chân xuống từ từ đến khi gót chân cách sàn 5cm thì nâng lên tiếp.'
+                ],
+                breathing: 'Thở ra khi nâng hai chân lên cao; hít vào chậm khi hạ chân xuống.',
+                mistake: 'Không để thắt lưng bị võng lên khỏi sàn khi hạ chân xuống thấp.'
+            },
+            {
+                id: 'abs-plank',
+                category: 'abs',
+                categoryName: 'Cơ Bụng',
+                name: 'Plank Giữ Thăng Bằng',
+                subtitle: 'Siết toàn bộ cơ lõi (Core) và tăng sức bền cột sống',
+                animType: 'plank',
+                reps: { beginner: 'Giữ 30 giây', intermediate: 'Giữ 45 giây', advanced: 'Giữ 60 giây' },
+                duration: { beginner: 30, intermediate: 45, advanced: 60 },
+                phases: ['Hít thở đều • Siết chặt bụng & mông', 'Giữ thẳng lưng từ đầu đến gót chân'],
+                steps: [
+                    'Chống hai khuỷu tay vuông góc ngay dưới vai, cẳng tay song song trên sàn.',
+                    'Duỗi thẳng hai chân ra sau, chống bằng mũi bàn chân rộng bằng hông.',
+                    'Siết chặt cơ bụng, cơ mông và cơ đùi để thân người tạo thành một đường thẳng.',
+                    'Mắt nhìn xuống giữa hai bàn tay để giữ cổ thẳng tự nhiên.'
+                ],
+                breathing: 'Hít thở sâu, đều đặn theo nhịp 3 giây hít vào - 3 giây thở ra, tuyệt đối không nín thở.',
+                mistake: 'Tránh võng thắt lưng xuống thấp hoặc đẩy mông lên quá cao.'
+            },
+            {
+                id: 'abs-bicycle',
+                category: 'abs',
+                categoryName: 'Cơ Bụng',
+                name: 'Đạp Xe Trên Không (Bicycle Crunches)',
+                subtitle: 'Siết cơ liên sườn (Obliques) và tạo rãnh bụng số 11',
+                animType: 'bicycle',
+                reps: { beginner: '16 lần (8/bên)', intermediate: '24 lần (12/bên)', advanced: '32 lần (16/bên)' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Thở ra • Xoay khuỷu tay chạm gối trái', 'Thở ra • Đổi bên đạp chân phải'],
+                steps: [
+                    'Nằm ngửa, nâng hai vai rời khỏi sàn, hai tay đặt hờ sau đầu.',
+                    'Co gối trái về phía ngực đồng thời xoay thân trên đưa khuỷu tay phải hướng vào gối trái.',
+                    'Duỗi thẳng chân phải cách sàn khoảng 10cm.',
+                    'Đổi bên nhịp nhàng như đang đạp xe trên không.'
+                ],
+                breathing: 'Thở ra dứt khoát mỗi lần xoay vai chạm khuỷu tay vào đầu gối.',
+                mistake: 'Không vung khuỷu tay quá nhanh mà bỏ qua độ siết của cơ eo.'
+            },
+            {
+                id: 'abs-russian-twist',
+                category: 'abs',
+                categoryName: 'Cơ Bụng',
+                name: 'Xoay Eo Nga (Russian Twists)',
+                subtitle: 'Thon gọn vòng eo và tăng sức mạnh xoay thân',
+                animType: 'russianTwist',
+                reps: { beginner: '16 lần', intermediate: '24 lần', advanced: '32 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Thở ra • Xoay thân sang trái', 'Thở ra • Xoay thân sang phải'],
+                steps: [
+                    'Ngồi trên thảm, gập gối, ngả lưng ra sau góc khoảng 45 độ, giữ lưng thẳng.',
+                    'Hai tay đan trước ngực (người mới có thể đặt gót chân chạm sàn để giữ thăng bằng).',
+                    'Siết cơ bụng, xoay thân trên và hai tay sang bên trái rồi xoay sang bên phải.',
+                    'Di chuyển theo cả phần vai và lồng ngực chứ không chỉ vung hai cánh tay.'
+                ],
+                breathing: 'Thở ra mỗi khi vặn thân sang mỗi bên; hít vào khi đi qua vị trí giữa.',
+                mistake: 'Không gù tròn lưng dưới; luôn giữ ngực mở và bụng gồng cứng.'
+            },
+
+            // --- NHÓM 2: CƠ NGỰC (CHEST) ---
+            {
+                id: 'chest-pushup',
+                category: 'chest',
+                categoryName: 'Cơ Ngực',
+                name: 'Hít Đất Cơ Bản (Push-ups)',
+                subtitle: 'Bài tập nền tảng phát triển toàn diện cơ ngực giữa',
+                animType: 'pushup',
+                reps: { beginner: '8 - 10 lần', intermediate: '15 lần', advanced: '22 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Hạ ngực xuống gần sàn', 'Thở ra • Đẩy mạnh người lên'],
+                steps: [
+                    'Chống hai tay xuống sàn rộng hơn vai một chút, ngón tay xòe đều bám sàn.',
+                    'Duỗi thẳng chân, giữ lưng, hông và chân thẳng hàng (người mới có thể chống gối).',
+                    'Hít vào, gập khuỷu tay góc 45 độ so với thân, hạ ngực xuống cách sàn 3-5cm.',
+                    'Thở ra, dùng lực cơ ngực đẩy mạnh người trở lại vị trí ban đầu.'
+                ],
+                breathing: 'Hít vào khi hạ người xuống; thở mạnh ra khi đẩy người lên.',
+                mistake: 'Không xòe khuỷu tay ngang 90 độ gây áp lực lên khớp vai.'
+            },
+            {
+                id: 'chest-wide-pushup',
+                category: 'chest',
+                categoryName: 'Cơ Ngực',
+                name: 'Hít Đất Tay Rộng (Wide Push-ups)',
+                subtitle: 'Mở rộng khuôn ngực ngoài, tăng độ dày cơ ngực',
+                animType: 'widePushup',
+                reps: { beginner: '8 lần', intermediate: '14 lần', advanced: '20 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Mở rộng ngực hạ sâu', 'Thở ra • Ép cơ ngực đẩy lên'],
+                steps: [
+                    'Đặt hai bàn tay rộng gấp 1.5 lần chiều rộng vai, mũi tay hơi hướng ra ngoài.',
+                    'Siết cơ bụng và cơ mông để giữ hông không bị xệ xuống.',
+                    'Hạ thân người xuống chậm rãi để cảm nhận cơ ngực ngoài căng giãn tối đa.',
+                    'Đẩy người lên và ép chặt hai bên ngực ở điểm cao nhất.'
+                ],
+                breathing: 'Hít sâu khi hạ thân xuống; thở ra khi đẩy thân lên.',
+                mistake: 'Không hạ quá nhanh làm mất kiểm soát khớp vai.'
+            },
+            {
+                id: 'chest-decline-pushup',
+                category: 'chest',
+                categoryName: 'Cơ Ngực',
+                name: 'Hít Đất Chân Cao / Nghiêng (Incline-Decline)',
+                subtitle: 'Tác động chuyên sâu vào vùng cơ ngực trên',
+                animType: 'declinePushup',
+                reps: { beginner: '8 lần', intermediate: '12 lần', advanced: '18 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Hạ ngực hướng xuống sàn', 'Thở ra • Đẩy mạnh vai và ngực trên'],
+                steps: [
+                    'Đặt hai mũi chân lên ghế thấp hoặc bậc thềm (người mới có thể chống tay lên ghế để dễ hơn).',
+                    'Hai tay chống trên sàn rộng bằng vai, giữ thân người thành một đường thẳng dốc.',
+                    'Hạ ngực xuống gần mặt sàn trong 2 giây.',
+                    'Đẩy mạnh người trở lại vị trí ban đầu, tập trung siết vùng ngực trên.'
+                ],
+                breathing: 'Hít vào khi hạ thấp trọng tâm; thở ra khi đẩy người lên.',
+                mistake: 'Tránh ngửa cổ nhìn về phía trước gây mỏi đốt sống cổ.'
+            },
+            {
+                id: 'chest-squeeze',
+                category: 'chest',
+                categoryName: 'Cơ Ngực',
+                name: 'Ép Ngực Đẳng Trường (Chest Squeeze)',
+                subtitle: 'Tạo khe ngực sâu và siết cơ ngực trong không cần tạ',
+                animType: 'chestSqueeze',
+                reps: { beginner: '12 nhịp ép', intermediate: '18 nhịp ép', advanced: '25 nhịp ép' },
+                duration: { beginner: 30, intermediate: 40, advanced: 45 },
+                phases: ['Hít vào • Thu tay về trước ngực', 'Thở ra • Ép chặt hai lòng bàn tay'],
+                steps: [
+                    'Đứng thẳng hoặc ngồi thẳng lưng, chắp hai lòng bàn tay vào nhau ngay trước giữa ngực.',
+                    'Nâng hai khuỷu tay ngang bằng vai.',
+                    'Ép hai lòng bàn tay vào nhau mạnh hết mức có thể như đang nghiền một quả bóng.',
+                    'Đẩy nhẹ hai tay về phía trước 15cm trong khi vẫn duy trì lực ép tối đa rồi thu về.'
+                ],
+                breathing: 'Thở ra từ từ trong suốt quá trình ép chặt hai lòng bàn tay và đẩy tới.',
+                mistake: 'Không nhún vai lên gần tai; luôn hạ thấp vai và ưỡn nhẹ ngực.'
+            },
+            {
+                id: 'chest-diamond-pushup',
+                category: 'chest',
+                categoryName: 'Cơ Ngực',
+                name: 'Hít Đất Kim Cương (Diamond Push-ups)',
+                subtitle: 'Siết mạnh cơ ngực trong và cơ tay sau (Triceps)',
+                animType: 'diamondPushup',
+                reps: { beginner: '6 - 8 lần', intermediate: '12 lần', advanced: '16 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Hạ ngực chạm gần tay', 'Thở ra • Siết ngực trong đẩy lên'],
+                steps: [
+                    'Vào tư thế hít đất, đặt hai bàn tay sát nhau ngay dưới giữa ngực.',
+                    'Chạm hai ngón trỏ và hai ngón cái tạo thành hình viên kim cương.',
+                    'Giữ khuỷu tay ép sát về phía thân người khi hạ ngực xuống.',
+                    'Đẩy mạnh lên và cảm nhận lực siết rõ rệt ở rãnh ngực trong.'
+                ],
+                breathing: 'Hít vào khi hạ ngực xuống tay; thở mạnh ra khi đẩy lên.',
+                mistake: 'Nếu thấy căng cổ tay, hãy xoay nhẹ hai bàn tay ra ngoài một góc nhỏ.'
+            },
+
+            // --- NHÓM 3: CƠ ĐÙI (THIGHS) ---
+            {
+                id: 'thigh-squat',
+                category: 'thighs',
+                categoryName: 'Cơ Đùi',
+                name: 'Squat Cơ Bản (Bodyweight Squats)',
+                subtitle: 'Vua của các bài tập phát triển đùi trước và vòng 3',
+                animType: 'squat',
+                reps: { beginner: '12 lần', intermediate: '18 lần', advanced: '25 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Đẩy hông hạ đùi song song sàn', 'Thở ra • Đạp gót đứng thẳng lên'],
+                steps: [
+                    'Đứng thẳng, hai chân rộng bằng vai, mũi chân hơi chếch ra ngoài 15 độ.',
+                    'Đẩy hông ra sau như đang ngồi xuống một chiếc ghế vô hình, đồng thời đưa hai tay ra trước giữ thăng bằng.',
+                    'Hạ thấp người cho đến khi đùi song song với mặt sàn, giữ ngực ưỡn thẳng.',
+                    'Dồn lực vào gót chân, đạp mạnh đứng thẳng dậy và siết cơ đùi.'
+                ],
+                breathing: 'Hít sâu khi hạ hông ngồi xuống; thở ra dứt khoát khi đứng lên.',
+                mistake: 'Không để hai đầu gối chụm vào trong (đầu gối luôn hướng theo mũi chân).'
+            },
+            {
+                id: 'thigh-lunge',
+                category: 'thighs',
+                categoryName: 'Cơ Đùi',
+                name: 'Chùng Chân Tiến Tới (Forward Lunges)',
+                subtitle: 'Săn chắc đùi trước, đùi sau và cải thiện thăng bằng',
+                animType: 'lunge',
+                reps: { beginner: '12 lần (6/chân)', intermediate: '16 lần (8/chân)', advanced: '24 lần (12/chân)' },
+                duration: { beginner: 35, intermediate: 45, advanced: 55 },
+                phases: ['Hít vào • Bước tới hạ gối 90 độ', 'Thở ra • Đạp chân trước thu về'],
+                steps: [
+                    'Đứng thẳng, hai chân rộng bằng hông, hai tay chống hông hoặc đan trước ngực.',
+                    'Bước dài chân phải về phía trước, hạ trọng tâm cho đến khi cả hai đầu gối tạo góc 90 độ.',
+                    'Giữ gối sau cách mặt sàn khoảng 3cm, thân trên thẳng đứng.',
+                    'Đạp mạnh bàn chân phải để đẩy người lùi về vị trí chuẩn bị, sau đó đổi chân.'
+                ],
+                breathing: 'Hít vào khi bước tới và hạ thấp gối; thở ra khi đạp chân đứng về.',
+                mistake: 'Không để đầu gối chân trước lao vượt quá mũi bàn chân quá nhiều.'
+            },
+            {
+                id: 'thigh-wall-sit',
+                category: 'thighs',
+                categoryName: 'Cơ Đùi',
+                name: 'Ngồi Dựa Tường (Wall Sit)',
+                subtitle: 'Đốt cháy mỡ đùi và tăng sức bền cơ tứ đầu đùi cực mạnh',
+                animType: 'wallSit',
+                reps: { beginner: 'Giữ 30 giây', intermediate: 'Giữ 45 giây', advanced: 'Giữ 60 giây' },
+                duration: { beginner: 30, intermediate: 45, advanced: 60 },
+                phases: ['Hít thở đều • Giữ góc gối 90 độ', 'Dồn lực vào gót chân và đùi trước'],
+                steps: [
+                    'Đứng quay lưng sát vào tường, hai chân bước lên trước cách tường khoảng 50cm.',
+                    'Từ từ trượt lưng xuống tường cho đến khi đùi song song với sàn và gối vuông góc 90 độ.',
+                    'Ép chặt toàn bộ lưng dưới và bả vai vào tường, hai tay đặt dọc thân (không chống lên đùi).',
+                    'Giữ nguyên tư thế và hít thở đều đặn.'
+                ],
+                breathing: 'Hít thở sâu nhịp nhàng, tránh nín thở khi đùi bắt đầu mỏi.',
+                mistake: 'Tuyệt đối không đặt hai tay tì đè lên đầu gối để ăn gian lực.'
+            },
+            {
+                id: 'thigh-sumo-squat',
+                category: 'thighs',
+                categoryName: 'Cơ Đùi',
+                name: 'Sumo Squat Thon Đùi Trong',
+                subtitle: 'Tập trung siết gọn cơ đùi trong (Adductors) và mông',
+                animType: 'sumoSquat',
+                reps: { beginner: '12 lần', intermediate: '18 lần', advanced: '24 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Hạ thẳng hông xuống sâu', 'Thở ra • Siết đùi trong đứng dậy'],
+                steps: [
+                    'Đứng hai chân rộng gấp 1.5 lần vai, mũi chân xoay chéo ra ngoài góc 45 độ.',
+                    'Giữ lưng thẳng đứng, hạ thẳng trọng tâm xuống cho đến khi đùi song song mặt sàn.',
+                    'Mở rộng hai đầu gối hướng thẳng theo trục mũi bàn chân.',
+                    'Đạp mạnh gót chân đứng thẳng lên và siết chặt vùng đùi trong.'
+                ],
+                breathing: 'Hít vào khi hạ thấp hông; thở ra khi đẩy người đứng lên.',
+                mistake: 'Không đổ người chúi quá nhiều về phía trước như Squat thường.'
+            },
+            {
+                id: 'thigh-glute-bridge',
+                category: 'thighs',
+                categoryName: 'Cơ Đùi',
+                name: 'Nâng Hông Siết Đùi Sau (Glute Bridge)',
+                subtitle: 'Săn chắc mặt sau đùi (Hamstrings) và nâng cơ mông',
+                animType: 'gluteBridge',
+                reps: { beginner: '14 lần', intermediate: '20 lần', advanced: '28 lần' },
+                duration: { beginner: 30, intermediate: 40, advanced: 50 },
+                phases: ['Hít vào • Hạ hông chạm nhẹ sàn', 'Thở ra • Đẩy hông cao siết đùi sau'],
+                steps: [
+                    'Nằm ngửa trên thảm, co hai đầu gối, hai bàn chân đặt rộng bằng hông cách mông một gang tay.',
+                    'Hai tay duỗi thẳng úp lòng bàn tay xuống sàn để giữ ổn định.',
+                    'Dồn lực vào gót chân, đẩy hông lên cao cho đến khi vai, hông và gối tạo thành đường thẳng.',
+                    'Siết chặt cơ đùi sau và cơ mông ở đỉnh 1 giây rồi hạ xuống từ từ.'
+                ],
+                breathing: 'Thở mạnh ra khi đẩy hông lên cao; hít vào khi hạ hông xuống.',
+                mistake: 'Không ưỡn quá mức phần thắt lưng ở đỉnh động tác.'
+            }
+        ];
+
+        /* =========================================================================
+         * 2. TRẠNG THÁI ỨNG DỤNG & LƯU TRỮ LOCALSTORAGE
+         * ========================================================================= */
+        const STORAGE_KEY = 'fitviet_workout_state_v1';
+
+        let appState = {
+            category: 'all',
+            difficulty: 'beginner',
+            completedIds: [],
+            demoPlaying: true,
+            demoSpeed: 1,
+            muted: false
+        };
+
+        // Trạng thái trình phát bài tập (Workout Player)
+        let playerState = {
+            active: false,
+            queue: [],
+            currentIndex: 0,
+            isRest: false,
+            timeLeft: 30,
+            totalTime: 30,
+            paused: false,
+            intervalId: null
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Không thể đọc localStorage:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    category: appState.category,
+                    difficulty: appState.difficulty,
+                    completedIds: appState.completedIds,
+                    muted: appState.muted
+                }));
+            } catch (e) {
+                console.warn('Không thể lưu localStorage:', e);
+            }
+        }
+
+        /* =========================================================================
+         * 3. BỘ TẠO ÂM THANH HƯỚNG DẪN WEB AUDIO API (KHÔNG CẦN FILE MP3)
+         * ========================================================================= */
+        let audioCtx = null;
+
+        function playTone(freq = 520, duration = 0.14, type = 'sine', delay = 0) {
+            if (appState.muted) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const now = audioCtx.currentTime + delay;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt chặn tự động phát âm thanh
+            }
+        }
+
+        function playCue(cueType) {
+            if (cueType === 'start') {
+                playTone(523.25, 0.12, 'triangle', 0);
+                playTone(659.25, 0.12, 'triangle', 0.13);
+                playTone(783.99, 0.22, 'triangle', 0.26);
+            } else if (cueType === 'tick') {
+                playTone(440, 0.08, 'sine', 0);
+            } else if (cueType === 'rest') {
+                playTone(493.88, 0.18, 'sine', 0);
+                playTone(392.00, 0.28, 'sine', 0.2);
+            } else if (cueType === 'complete') {
+                playTone(523.25, 0.12, 'triangle', 0);
+                playTone(659.25, 0.12, 'triangle', 0.12);
+                playTone(783.99, 0.12, 'triangle', 0.24);
+                playTone(1046.50, 0.35, 'triangle', 0.36);
+            }
+        }
+
+        /* =========================================================================
+         * 4. ĐỘNG CƠ ĐỒ HỌA SVG MÔ PHỎNG CHUYỂN ĐỘNG CƠ HỌC (60FPS)
+         * ========================================================================= */
+        function getCategoryColors(cat) {
+            if (cat === 'abs') {
+                return { primary: '#fbbf24', glow: 'rgba(251, 191, 36, 0.45)', badgeBg: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+            }
+            if (cat === 'chest') {
+                return { primary: '#f43f5e', glow: 'rgba(244, 63, 94, 0.45)', badgeBg: 'bg-rose-500/15 text-rose-300 border-rose-500/30' };
+            }
+            return { primary: '#10b981', glow: 'rgba(16, 185, 129, 0.45)', badgeBg: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+        }
+
+        /**
+         * Hàm tạo SVG hoạt họa chuyển động cơ thể người theo thời gian t (0..1 chu kỳ mượt)
+         * @param {string} animType Loại động tác
+         * @param {number} phase01 Giá trị dao động mượt từ 0 (bắt đầu) -> 1 (siết đỉnh) -> 0
+         * @param {number} rawCycle Giá trị chu kỳ liên tục 0..2PI
+         */
+        function renderBiomechanicalSVG(animType, phase01, rawCycle) {
+            const p = phase01; // 0 = nghỉ/hạ, 1 = siết tối đa
+            const skin = '#cbd5e1';
+            const limb = '#94a3b8';
+            const joint = '#f8fafc';
+            const floorColor = '#334155';
+
+            // Helper vẽ khớp tròn
+            const jDot = (x, y, r = 3.5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${joint}" />`;
+            // Helper vẽ đoạn chi có bo tròn
+            const seg = (x1, y1, x2, y2, w = 8, col = limb) =>
+                `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" />`;
+
+            // Nền chung cho khung mô phỏng
+            const baseGrid = `
+                <rect width="320" height="190" rx="14" fill="#020617" />
+                <line x1="20" y1="164" x2="300" y2="164" stroke="${floorColor}" stroke-width="2.5" stroke-linecap="round" />
+            `;
+
+            if (animType === 'crunch') {
+                // Gập bụng cơ bản: Nằm ngửa, gối co, vai cuộn lên góc 36 độ
+                const hipX = 148, hipY = 152;
+                const kneeX = 195, kneeY = 106;
+                const footX = 235, footY = 154;
+                const angle = (-10 - p * 36) * Math.PI / 180; // Góc thân trên
+                const torsoLen = 62;
+                const shX = hipX - Math.cos(angle) * torsoLen;
+                const shY = hipY + Math.sin(angle) * torsoLen;
+                const headX = shX - Math.cos(angle) * 18;
+                const headY = shY + Math.sin(angle) * 18;
+                const elbowX = shX + 14 + p * 12;
+                const elbowY = shY - 12 - p * 6;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Đùi & Cẳng chân cố định -->
+                    ${seg(hipX, hipY, kneeX, kneeY, 10)}
+                    ${seg(kneeX, kneeY, footX, footY, 9)}
+                    <!-- Lưng & Vùng cơ bụng phát sáng -->
+                    ${seg(hipX, hipY, shX, shY, 11, skin)}
+                    <ellipse cx="${(hipX + shX)/2}" cy="${(hipY + shY)/2 - 3}" rx="18" ry="${7 + p*3}"
+                        transform="rotate(${(10 + p*36).toFixed(1)} ${(hipX+shX)/2} ${(hipY+shY)/2 - 3})"
+                        fill="#fbbf24" opacity="${0.45 + p*0.5}" />
+                    <!-- Đầu & Tay đặt sau tai -->
+                    <circle cx="${headX.toFixed(1)}" cy="${headY.toFixed(1)}" r="12" fill="${skin}" />
+                    ${seg(shX, shY, elbowX, elbowY, 6)}
+                    ${seg(elbowX, elbowY, headX + 4, headY - 4, 5)}
+                    <!-- Mũi tên hướng chuyển động -->
+                    <path d="M ${shX - 8} ${shY - 22} Q ${shX + 10} ${shY - 35} ${shX + 26} ${shY - 24}"
+                        fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 2" />
+                    <polygon points="${shX+28},${shY-23} ${shX+21},${shY-28} ${shX+22},${shY-19}" fill="#fbbf24" />
+                    ${jDot(hipX, hipY)} ${jDot(kneeX, kneeY)} ${jDot(shX, shY)}
+                </svg>`;
+            }
+
+            if (animType === 'legRaise') {
+                // Nâng chân thẳng: Lưng nằm sàn, hai chân nâng từ 8 độ lên 84 độ
+                const headX = 62, headY = 148;
+                const shX = 86, shY = 152;
+                const hipX = 152, hipY = 153;
+                const legAngle = (6 + p * 78) * Math.PI / 180;
+                const legLen = 88;
+                const footX = hipX + Math.cos(legAngle) * legLen;
+                const footY = hipY - Math.sin(legAngle) * legLen;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Đầu, Thân & Tay lót sàn -->
+                    <circle cx="${headX}" cy="${headY}" r="12" fill="${skin}" />
+                    ${seg(shX, shY, hipX, hipY, 11, skin)}
+                    ${seg(shX + 6, shY + 5, hipX - 4, hipY + 5, 6)}
+                    <!-- Vùng cơ bụng dưới phát sáng -->
+                    <ellipse cx="${hipX - 18}" cy="${hipY - 5}" rx="17" ry="${6 + p*3.5}" fill="#fbbf24" opacity="${0.45 + p*0.5}" />
+                    <!-- Hai chân thẳng nâng lên -->
+                    ${seg(hipX, hipY, footX, footY, 10, limb)}
+                    ${seg(footX, footY, footX + 10, footY - 4, 6, skin)}
+                    <!-- Quỹ đạo vòng cung -->
+                    <path d="M ${hipX + 75} ${hipY - 12} A 75 75 0 0 0 ${hipX + 12} ${hipY - 75}"
+                        fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" />
+                    ${jDot(shX, shY)} ${jDot(hipX, hipY)}
+                </svg>`;
+            }
+
+            if (animType === 'plank') {
+                // Plank: Thân thẳng, nhịp thở nhẹ vùng cơ bụng phát sáng mạnh
+                const breath = Math.sin(rawCycle * 2) * 1.5;
+                const footX = 248, footY = 156;
+                const hipX = 166, hipY = 122 + breath;
+                const shX = 94, shY = 114 + breath * 0.5;
+                const elbowX = 94, elbowY = 156;
+                const handX = 64, handY = 156;
+                const headX = 68, headY = 104 + breath * 0.5;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Đường gióng thẳng cột sống -->
+                    <line x1="65" y1="95" x2="255" y2="146" stroke="#334155" stroke-width="1" stroke-dasharray="4 4" />
+                    <!-- Chân & Thân -->
+                    ${seg(footX, footY, hipX, hipY, 10)}
+                    ${seg(hipX, hipY, shX, shY, 12, skin)}
+                    <!-- Cơ lõi (Core) phát sáng nhịp thở -->
+                    <ellipse cx="${(hipX+shX)/2}" cy="${(hipY+shY)/2 + 5}" rx="28" ry="${7 + p*2.5}"
+                        transform="rotate(6 ${(hipX+shX)/2} ${(hipY+shY)/2 + 5})"
+                        fill="#fbbf24" opacity="${0.55 + p*0.4}" />
+                    <!-- Cánh tay chống khuỷu -->
+                    ${seg(shX, shY, elbowX, elbowY, 8)}
+                    ${seg(elbowX, elbowY, handX, handY, 7)}
+                    <circle cx="${headX}" cy="${headY}" r="11.5" fill="${skin}" />
+                    ${jDot(shX, shY)} ${jDot(elbowX, elbowY)} ${jDot(hipX, hipY)}
+                </svg>`;
+            }
+
+            if (animType === 'bicycle') {
+                // Đạp xe trên không: Xoay thân & đạp luân phiên hai chân
+                const swing = Math.sin(rawCycle); // -1 đến +1
+                const hipX = 154, hipY = 148;
+                const shX = 104, shY = 124 - Math.abs(swing) * 6;
+                const headX = 84, headY = 112 - Math.abs(swing) * 6;
+
+                // Chân 1 & Chân 2 ngược pha nhau
+                const k1X = hipX + 36 - swing * 24;
+                const k1Y = hipY - 28 - swing * 12;
+                const f1X = k1X + 38 - swing * 22;
+                const f1Y = k1Y + 12 + swing * 16;
+
+                const k2X = hipX + 36 + swing * 24;
+                const k2Y = hipY - 28 + swing * 12;
+                const f2X = k2X + 38 + swing * 22;
+                const f2Y = k2Y + 12 - swing * 16;
+
+                const elbX = shX + 18 + Math.abs(swing) * 16;
+                const elbY = shY - 14;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Chân sau (mờ hơn) -->
+                    ${seg(hipX, hipY, k2X, k2Y, 9, '#64748b')}
+                    ${seg(k2X, k2Y, f2X, f2Y, 8, '#64748b')}
+                    <!-- Thân & Cơ liên sườn phát sáng -->
+                    ${seg(hipX, hipY, shX, shY, 11, skin)}
+                    <ellipse cx="${(hipX+shX)/2}" cy="${(hipY+shY)/2}" rx="20" ry="9"
+                        transform="rotate(24 ${(hipX+shX)/2} ${(hipY+shY)/2})"
+                        fill="#fbbf24" opacity="${0.5 + Math.abs(swing)*0.45}" />
+                    <!-- Chân trước -->
+                    ${seg(hipX, hipY, k1X, k1Y, 10, limb)}
+                    ${seg(k1X, k1Y, f1X, f1Y, 9, limb)}
+                    <!-- Đầu & Khuỷu tay chéo -->
+                    <circle cx="${headX}" cy="${headY}" r="11.5" fill="${skin}" />
+                    ${seg(shX, shY, elbX, elbY, 6)}
+                    ${jDot(hipX, hipY)} ${jDot(k1X, k1Y)} ${jDot(shX, shY)}
+                </svg>`;
+            }
+
+            if (animType === 'russianTwist') {
+                // Xoay eo Nga: Ngồi ngả lưng 45 độ, xoay tay trái/phải
+                const twist = Math.sin(rawCycle); // -1 đến +1
+                const hipX = 152, hipY = 150;
+                const shX = 122, shY = 98;
+                const headX = 112, headY = 76;
+                const kneeX = 194, kneeY = 116;
+                const footX = 224, footY = 146;
+                const handX = shX + 26 + twist * 26;
+                const handY = shY + 14 + Math.abs(twist) * 8;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    ${seg(hipX, hipY, kneeX, kneeY, 10)}
+                    ${seg(kneeX, kneeY, footX, footY, 9)}
+                    ${seg(hipX, hipY, shX, shY, 12, skin)}
+                    <!-- Vùng cơ chéo bụng phát sáng -->
+                    <ellipse cx="${(hipX+shX)/2 + twist*4}" cy="${(hipY+shY)/2}" rx="14" ry="11"
+                        fill="#fbbf24" opacity="${0.5 + Math.abs(twist)*0.45}" />
+                    <circle cx="${headX}" cy="${headY}" r="12" fill="${skin}" />
+                    ${seg(shX, shY, handX, handY, 7, '#fde68a')}
+                    <circle cx="${handX}" cy="${handY}" r="5.5" fill="#fbbf24" />
+                    <!-- Mũi tên xoay ngang -->
+                    <path d="M ${shX + 6} ${shY + 32} Q ${shX + 28} ${shY + 42} ${shX + 52} ${shY + 30}"
+                        fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 2" />
+                    ${jDot(hipX, hipY)} ${jDot(shX, shY)} ${jDot(kneeX, kneeY)}
+                </svg>`;
+            }
+
+            // --- CÁC ĐỘNG TÁC CƠ NGỰC (CHEST) ---
+            if (animType === 'pushup' || animType === 'widePushup' || animType === 'diamondPushup') {
+                // Hít đất: p = 0 là đẩy thẳng tay lên cao, p = 1 là hạ ngực xuống thấp
+                const footX = 248, footY = 156;
+                const handX = 88, handY = 156;
+                const drop = p * 34;
+                const shX = 92 + p * 6;
+                const shY = 98 + drop;
+                const hipX = 172 + p * 3;
+                const hipY = 126 + drop * 0.55;
+                const headX = 66 + p * 6;
+                const headY = 88 + drop;
+                const elbX = shX + (animType === 'widePushup' ? 18 : 12);
+                const elbY = (shY + handY) / 2 - (1 - p) * 4;
+
+                const chestRadius = animType === 'widePushup' ? 15 : (animType === 'diamondPushup' ? 10 : 12);
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Thân & Chân thẳng hàng -->
+                    ${seg(footX, footY, hipX, hipY, 10)}
+                    ${seg(hipX, hipY, shX, shY, 12, skin)}
+                    <!-- Vùng cơ ngực phát sáng -->
+                    <ellipse cx="${shX + 12}" cy="${shY + 10}" rx="${chestRadius}" ry="${7 + p*3}"
+                        transform="rotate(20 ${shX + 12} ${shY + 10})"
+                        fill="#f43f5e" opacity="${0.5 + p*0.48}" />
+                    <!-- Cánh tay gập/duỗi -->
+                    ${seg(shX, shY, elbX, elbY, 8)}
+                    ${seg(elbX, elbY, handX, handY, 7.5)}
+                    <circle cx="${headX}" cy="${headY}" r="11.5" fill="${skin}" />
+                    <!-- Mũi tên lên/xuống -->
+                    <line x1="42" y1="86" x2="42" y2="132" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3 2" />
+                    <polygon points="42,${84 + p*48} 38,${91 + p*34} 46,${91 + p*34}" fill="#f43f5e" />
+                    ${jDot(shX, shY)} ${jDot(elbX, elbY)} ${jDot(hipX, hipY)}
+                </svg>`;
+            }
+
+            if (animType === 'declinePushup') {
+                // Hít đất chân đặt trên bục cao
+                const boxX = 225, boxY = 122;
+                const footX = 244, footY = 120;
+                const handX = 86, handY = 156;
+                const drop = p * 30;
+                const shX = 90 + p * 5;
+                const shY = 96 + drop;
+                const hipX = 168 + p * 3;
+                const hipY = 108 + drop * 0.5;
+                const elbX = shX + 14;
+                const elbY = (shY + handY) / 2;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Bục kê chân -->
+                    <rect x="${boxX}" y="${boxY}" width="46" height="42" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+                    ${seg(footX, footY, hipX, hipY, 10)}
+                    ${seg(hipX, hipY, shX, shY, 12, skin)}
+                    <!-- Cơ ngực trên phát sáng -->
+                    <ellipse cx="${shX + 11}" cy="${shY + 9}" rx="13" ry="${7 + p*3}"
+                        fill="#f43f5e" opacity="${0.55 + p*0.42}" />
+                    ${seg(shX, shY, elbX, elbY, 8)}
+                    ${seg(elbX, elbY, handX, handY, 7.5)}
+                    <circle cx="${shX - 24}" cy="${shY - 6}" r="11.5" fill="${skin}" />
+                    ${jDot(shX, shY)} ${jDot(elbX, elbY)} ${jDot(hipX, hipY)}
+                </svg>`;
+            }
+
+            if (animType === 'chestSqueeze') {
+                // Ép ngực đẳng trường: Nhìn chính diện thân trên, hai tay ép chặt trước ngực
+                const pushOut = p * 10;
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Đầu & Cổ -->
+                    <circle cx="160" cy="40" r="15" fill="${skin}" />
+                    <!-- Thân trên chính diện -->
+                    <path d="M 122 66 L 198 66 L 188 158 L 132 158 Z" fill="#334155" stroke="${skin}" stroke-width="2" />
+                    <!-- Hai bầu cơ ngực trái/phải phát sáng mạnh khi ép -->
+                    <ellipse cx="144" cy="86" rx="${14 + p*2}" ry="${11 + p*2}" fill="#f43f5e" opacity="${0.45 + p*0.5}" />
+                    <ellipse cx="176" cy="86" rx="${14 + p*2}" ry="${11 + p*2}" fill="#f43f5e" opacity="${0.45 + p*0.5}" />
+                    <!-- Hai cánh tay chắp ép trước ngực -->
+                    ${seg(120, 70, 106 + p*6, 98, 9)}
+                    ${seg(106 + p*6, 98, 155, 92 + pushOut, 8, skin)}
+                    ${seg(200, 70, 214 - p*6, 98, 9)}
+                    ${seg(214 - p*6, 98, 165, 92 + pushOut, 8, skin)}
+                    <!-- Mũi tên lực ép từ hai bên vào giữa -->
+                    <path d="M 118 92 L 146 92" stroke="#fda4af" stroke-width="2.5" />
+                    <polygon points="148,92 141,88 141,96" fill="#fda4af" />
+                    <path d="M 202 92 L 174 92" stroke="#fda4af" stroke-width="2.5" />
+                    <polygon points="172,92 179,88 179,96" fill="#fda4af" />
+                </svg>`;
+            }
+
+            // --- CÁC ĐỘNG TÁC CƠ ĐÙI (THIGHS) ---
+            if (animType === 'squat') {
+                // Squat cơ bản: p = 0 đứng thẳng, p = 1 ngồi đùi song song sàn
+                const ankleX = 165, ankleY = 156;
+                const kneeX = 146 - p * 12;
+                const kneeY = 112 + p * 4;
+                const hipX = 166 + p * 34;
+                const hipY = 68 + p * 46;
+                const shX = 162 - p * 12;
+                const shY = 24 + p * 36;
+                const headX = shX - p * 4;
+                const headY = shY - 14;
+                const handX = shX - 10 - p * 42;
+                const handY = shY + 34 - p * 26;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Cẳng chân -->
+                    ${seg(ankleX, ankleY, kneeX, kneeY, 10)}
+                    <!-- Đùi & Vùng cơ đùi phát sáng -->
+                    ${seg(kneeX, kneeY, hipX, hipY, 12, skin)}
+                    <ellipse cx="${(kneeX+hipX)/2}" cy="${(kneeY+hipY)/2}" rx="22" ry="${8 + p*3.5}"
+                        transform="rotate(${(-88 + p*85).toFixed(1)} ${(kneeX+hipX)/2} ${(kneeY+hipY)/2})"
+                        fill="#10b981" opacity="${0.45 + p*0.5}" />
+                    <!-- Thân trên & Tay đưa ra trước giữ thăng bằng -->
+                    ${seg(hipX, hipY, shX, shY, 12, skin)}
+                    <circle cx="${headX}" cy="${headY}" r="11" fill="${skin}" />
+                    ${seg(shX, shY + 4, handX, handY, 7)}
+                    ${jDot(ankleX, ankleY)} ${jDot(kneeX, kneeY)} ${jDot(hipX, hipY)} ${jDot(shX, shY)}
+                </svg>`;
+            }
+
+            if (animType === 'lunge') {
+                // Chùng chân tiến tới (Forward Lunge)
+                const frontAnkleX = 112, frontAnkleY = 156;
+                const frontKneeX = 108 - p * 4;
+                const frontKneeY = 112 + p * 6;
+                const hipX = 156 - p * 6;
+                const hipY = 72 + p * 38;
+                const backKneeX = 178 + p * 4;
+                const backKneeY = 114 + p * 34;
+                const backFootX = 212 + p * 10;
+                const backFootY = 156;
+                const shX = hipX - 2;
+                const shY = hipY - 46;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Chân sau -->
+                    ${seg(hipX, hipY, backKneeX, backKneeY, 10, '#64748b')}
+                    ${seg(backKneeX, backKneeY, backFootX, backFootY, 9, '#64748b')}
+                    <!-- Chân trước & Cơ đùi phát sáng -->
+                    ${seg(frontAnkleX, frontAnkleY, frontKneeX, frontKneeY, 10)}
+                    ${seg(frontKneeX, frontKneeY, hipX, hipY, 12, skin)}
+                    <ellipse cx="${(frontKneeX+hipX)/2}" cy="${(frontKneeY+hipY)/2}" rx="22" ry="${8 + p*3}"
+                        transform="rotate(${(-40 + p*36).toFixed(1)} ${(frontKneeX+hipX)/2} ${(frontKneeY+hipY)/2})"
+                        fill="#10b981" opacity="${0.5 + p*0.45}" />
+                    <!-- Thân thẳng đứng -->
+                    ${seg(hipX, hipY, shX, shY, 12, skin)}
+                    <circle cx="${shX}" cy="${shY - 14}" r="11" fill="${skin}" />
+                    ${seg(shX, shY + 6, hipX, hipY - 4, 6.5)}
+                    ${jDot(frontKneeX, frontKneeY)} ${jDot(hipX, hipY)} ${jDot(backKneeX, backKneeY)}
+                </svg>`;
+            }
+
+            if (animType === 'wallSit') {
+                // Ngồi dựa tường tĩnh 90 độ, đùi trước phát sáng nhịp thở
+                const wallX = 224;
+                const ankleX = 158, ankleY = 156;
+                const kneeX = 158, kneeY = 110;
+                const hipX = 212, hipY = 110;
+                const shX = 212, shY = 58;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Bức tường thẳng đứng -->
+                    <rect x="${wallX}" y="18" width="14" height="146" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+                    <!-- Cẳng chân vuông góc -->
+                    ${seg(ankleX, ankleY, kneeX, kneeY, 10)}
+                    <!-- Đùi song song sàn phát sáng -->
+                    ${seg(kneeX, kneeY, hipX, hipY, 12, skin)}
+                    <ellipse cx="${(kneeX+hipX)/2}" cy="${kneeY}" rx="24" ry="${8 + p*3}" fill="#10b981" opacity="${0.55 + p*0.42}" />
+                    <!-- Lưng ép sát tường -->
+                    ${seg(hipX, hipY, shX, shY, 12, skin)}
+                    <circle cx="${shX - 2}" cy="${shY - 14}" r="11" fill="${skin}" />
+                    ${seg(shX - 4, shY + 8, shX - 4, hipY - 4, 6.5)}
+                    <!-- Ký hiệu góc vuông 90 độ -->
+                    <polyline points="${kneeX + 10},${kneeY} ${kneeX + 10},${kneeY + 10} ${kneeX},${kneeY + 10}"
+                        fill="none" stroke="#6ee7b7" stroke-width="1.5" />
+                    ${jDot(kneeX, kneeY)} ${jDot(hipX, hipY)} ${jDot(shX, shY)}
+                </svg>`;
+            }
+
+            if (animType === 'sumoSquat') {
+                // Sumo Squat chính diện: Chân giang rộng, mũi chân mở 45 độ, siết đùi trong
+                const drop = p * 36;
+                const hipY = 86 + drop;
+                const shY = 38 + drop;
+                const lKneeX = 112 - p * 10, lKneeY = 122 + drop * 0.35;
+                const rKneeX = 208 + p * 10, rKneeY = 122 + drop * 0.35;
+
+                return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                    ${baseGrid}
+                    <!-- Hai chân giang rộng -->
+                    ${seg(146, hipY, lKneeX, lKneeY, 11, skin)}
+                    ${seg(lKneeX, lKneeY, 96, 156, 10)}
+                    ${seg(174, hipY, rKneeX, rKneeY, 11, skin)}
+                    ${seg(rKneeX, rKneeY, 224, 156, 10)}
+                    <!-- Vùng cơ đùi trong phát sáng -->
+                    <ellipse cx="${(146+lKneeX)/2 + 4}" cy="${(hipY+lKneeY)/2 + 3}" rx="16" ry="${7 + p*3}"
+                        transform="rotate(-35 ${(146+lKneeX)/2} ${(hipY+lKneeY)/2})"
+                        fill="#10b981" opacity="${0.5 + p*0.45}" />
+                    <ellipse cx="${(174+rKneeX)/2 - 4}" cy="${(hipY+rKneeY)/2 + 3}" rx="16" ry="${7 + p*3}"
+                        transform="rotate(35 ${(174+rKneeX)/2} ${(hipY+rKneeY)/2})"
+                        fill="#10b981" opacity="${0.5 + p*0.45}" />
+                    <!-- Thân trên thẳng đứng -->
+                    <rect x="142" y="${shY}" width="36" height="${hipY - shY + 4}" rx="10" fill="${skin}" />
+                    <circle cx="160" cy="${shY - 14}" r="11" fill="${skin}" />
+                    ${seg(142, shY + 6, 160, hipY - 4, 6.5)}
+                    ${seg(178, shY + 6, 160, hipY - 4, 6.5)}
+                    ${jDot(lKneeX, lKneeY)} ${jDot(rKneeX, rKneeY)}
+                </svg>`;
+            }
+
+            // gluteBridge: Nâng hông siết đùi sau & mông
+            const shX = 96, shY = 152;
+            const headX = 72, headY = 148;
+            const hipX = 152, hipY = 152 - p * 38;
+            const kneeX = 204, kneeY = 104 - p * 10;
+            const footX = 232, footY = 156;
+
+            return `<svg viewBox="0 0 320 190" class="w-full h-full">
+                ${baseGrid}
+                <circle cx="${headX}" cy="${headY}" r="11.5" fill="${skin}" />
+                <!-- Lưng nâng hông -->
+                ${seg(shX, shY, hipX, hipY, 12, skin)}
+                <!-- Đùi & Cẳng chân -->
+                ${seg(hipX, hipY, kneeX, kneeY, 12, skin)}
+                ${seg(kneeX, kneeY, footX, footY, 10)}
+                <!-- Vùng cơ đùi sau & mông phát sáng -->
+                <ellipse cx="${(hipX+kneeX)/2}" cy="${(hipY+kneeY)/2 + 4}" rx="22" ry="${7 + p*3.5}"
+                    transform="rotate(${(-42 + p*18).toFixed(1)} ${(hipX+kneeX)/2} ${(hipY+kneeY)/2 + 4})"
+                    fill="#10b981" opacity="${0.5 + p*0.48}" />
+                ${seg(shX + 4, shY + 4, 156, 156, 6.5)}
+                ${jDot(shX, shY)} ${jDot(hipX, hipY)} ${jDot(kneeX, kneeY)}
+            </svg>`;
+        }
+
+        /* =========================================================================
+         * 5. RENDER GIAO DIỆN THẺ BÀI TẬP & VÒNG LẶP CHUYỂN ĐỘNG 60FPS
+         * ========================================================================= */
+        function renderExerciseGrid() {
+            const grid = document.getElementById('exerciseGrid');
+            const filtered = appState.category === 'all'
+                ? EXERCISES
+                : EXERCISES.filter(ex => ex.category === appState.category);
+
+            grid.innerHTML = filtered.map(ex => {
+                const colors = getCategoryColors(ex.category);
+                const isDone = appState.completedIds.includes(ex.id);
+                const repText = ex.reps[appState.difficulty];
+                const durSec = ex.duration[appState.difficulty];
+
+                return `
+                <article class="bg-slate-900/90 border ${isDone ? 'border-emerald-500/50' : 'border-slate-800'} rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg hover:border-slate-700 transition-all group">
+                    <div>
+                        <!-- Header thẻ -->
+                        <div class="p-4 pb-3 flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${colors.badgeBg}">
+                                        ${ex.categoryName}
+                                    </span>
+                                    <span class="text-xs font-mono text-slate-400">
+                                        ${repText} • ${durSec}s
+                                    </span>
+                                </div>
+                                <h3 class="text-base sm:text-lg font-extrabold text-white group-hover:text-emerald-300 transition-colors">
+                                    ${ex.name}
+                                </h3>
+                                <p class="text-xs text-slate-400 mt-0.5">${ex.subtitle}</p>
+                            </div>
+
+                            <!-- Nút đánh dấu hoàn thành -->
+                            <button onclick="toggleExerciseComplete('${ex.id}')" title="${isDone ? 'Bỏ đánh dấu hoàn thành' : 'Đánh dấu đã tập xong'}"
+                                class="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-all ${
+                                    isDone
+                                        ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-black shadow-md shadow-emerald-500/25'
+                                        : 'bg-slate-950 border-slate-700 text-slate-500 hover:border-emerald-400 hover:text-emerald-400'
+                                }">
+                                ✓
+                            </button>
+                        </div>
+
+                        <!-- Khung đồ họa mô phỏng chuyển động trực quan -->
+                        <div class="px-4">
+                            <div class="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950">
+                                <div id="stage-${ex.id}" class="w-full h-44 flex items-center justify-center">
+                                    ${renderBiomechanicalSVG(ex.animType, 0.5, 0)}
+                                </div>
+                                <!-- Nhãn pha chuyển động trực tiếp -->
+                                <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 pointer-events-none">
+                                    <span id="phase-${ex.id}" class="px-2.5 py-1 rounded-lg bg-slate-900/90 backdrop-blur border border-slate-700/80 text-[11px] font-semibold text-slate-200 truncate">
+                                        ${ex.phases[1]}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-900/90 text-[10px] font-mono text-slate-400">
+                                        ${appState.demoSpeed}x
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hướng dẫn ngắn gọn dễ làm theo -->
+                        <div class="p-4 space-y-2.5">
+                            <div class="space-y-1">
+                                ${ex.steps.slice(0, 3).map((st, idx) => `
+                                    <div class="flex items-start gap-2 text-xs text-slate-300 leading-relaxed">
+                                        <span class="w-4 h-4 rounded-full bg-slate-800 text-slate-300 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                        <span>${st}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            <div class="pt-1 border-t border-slate-800/80 flex items-start gap-2 text-[11px] text-cyan-300">
+                                <span class="shrink-0">🌬️</span>
+                                <span><strong>Nhịp thở:</strong> ${ex.breathing}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nút hành động dưới cùng -->
+                    <div class="px-4 pb-4 pt-1 flex items-center gap-2">
+                        <button onclick="startSingleExercise('${ex.id}')"
+                            class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-emerald-500 text-white hover:text-slate-950 font-bold text-xs transition-all flex items-center justify-center gap-1.5">
+                            <span>▶ Bắt đầu tập bài này</span>
+                        </button>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        // Vòng lặp hoạt họa mượt mà cho tất cả khung hình đang hiển thị
+        let lastTimestamp = performance.now();
+        let simTime = 0;
+
+        function animationLoop(now) {
+            const dt = (now - lastTimestamp) / 1000;
+            lastTimestamp = now;
+
+            if (appState.demoPlaying) {
+                simTime += dt * appState.demoSpeed;
+            }
+
+            // Chu kỳ mỗi nhịp lặp khoảng 2.6 giây
+            const rawCycle = (simTime * Math.PI * 2) / 2.6;
+            const phase01 = (1 - Math.cos(rawCycle)) / 2; // 0 -> 1 -> 0 mượt mà
+            const isContracting = Math.sin(rawCycle) >= 0;
+
+            // Cập nhật các thẻ bài tập trên trang chính
+            const visibleExercises = appState.category === 'all'
+                ? EXERCISES
+                : EXERCISES.filter(ex => ex.category === appState.category);
+
+            for (const ex of visibleExercises) {
+                const stageEl = document.getElementById(`stage-${ex.id}`);
+                const phaseEl = document.getElementById(`phase-${ex.id}`);
+                if (stageEl) {
+                    stageEl.innerHTML = renderBiomechanicalSVG(ex.animType, phase01, rawCycle);
+                }
+                if (phaseEl) {
+                    phaseEl.textContent = isContracting ? ex.phases[1] : ex.phases[0];
+                }
+            }
+
+            // Cập nhật khung mô phỏng cỡ lớn trong Modal nếu đang mở
+            if (playerState.active && playerState.queue[playerState.currentIndex]) {
+                const activeEx = playerState.queue[playerState.currentIndex];
+                const modalStage = document.getElementById('modalSvgStage');
+                const modalPhase = document.getElementById('modalPhasePill');
+                if (modalStage) {
+                    modalStage.innerHTML = renderBiomechanicalSVG(activeEx.animType, phase01, rawCycle);
+                }
+                if (modalPhase && !playerState.isRest) {
+                    modalPhase.textContent = isContracting ? activeEx.phases[1] : activeEx.phases[0];
+                }
+            }
+
+            requestAnimationFrame(animationLoop);
+        }
+
+        /* =========================================================================
+         * 6. CÁC HÀM TƯƠNG TÁC LỌC NHÓM CƠ, TIẾN ĐỘ & CẤP ĐỘ
+         * ========================================================================= */
+        function selectCategory(cat) {
+            appState.category = cat;
+            saveState();
+
+            // Cập nhật trạng thái Tab
+            ['all', 'abs', 'chest', 'thighs'].forEach(key => {
+                const tab = document.getElementById(`tab-${key}`);
+                if (!tab) return;
+                if (key === cat) {
+                    tab.className = 'cat-tab shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border bg-emerald-500 text-slate-950 border-emerald-400 shadow-lg shadow-emerald-500/20';
+                } else {
+                    tab.className = 'cat-tab shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800';
+                }
+            });
+
+            // Làm nổi bật vùng cơ trên Sơ đồ cơ thể tương tác
+            ['chest', 'abs', 'thighs'].forEach(zone => {
+                const el = document.getElementById(`map-${zone}`);
+                if (!el) return;
+                if (cat === 'all' || cat === zone) {
+                    el.classList.add('muscle-glow');
+                    el.style.opacity = '1';
+                } else {
+                    el.classList.remove('muscle-glow');
+                    el.style.opacity = '0.35';
+                }
+            });
+
+            renderExerciseGrid();
+        }
+
+        function setDifficulty(diff) {
+            appState.difficulty = diff;
+            saveState();
+
+            ['beginner', 'intermediate', 'advanced'].forEach(d => {
+                const btn = document.getElementById(`diff-${d}`);
+                if (!btn) return;
+                if (d === diff) {
+                    btn.className = 'diff-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 shadow-sm transition-all';
+                } else {
+                    btn.className = 'diff-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
+                }
+            });
+
+            renderExerciseGrid();
+        }
+
+        function setDemoSpeed(speed) {
+            appState.demoSpeed = speed;
+            [0.5, 1].forEach(s => {
+                const btn = document.getElementById(`speed-${s}`);
+                if (!btn) return;
+                if (s === speed) {
+                    btn.className = 'speed-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-cyan-500/20 text-cyan-300 border-cyan-500/40 transition-all';
+                } else {
+                    btn.className = 'speed-btn px-3 py-1.5 rounded-lg text-xs font-semibold border bg-slate-900 text-slate-400 border-slate-800 hover:text-white transition-all';
+                }
+            });
+            renderExerciseGrid();
+        }
+
+        function toggleDemoPlay() {
+            appState.demoPlaying = !appState.demoPlaying;
+            document.getElementById('globalPlayIcon').textContent = appState.demoPlaying ? '⏸' : '▶';
+            document.getElementById('globalPlayText').textContent = appState.demoPlaying ? 'Tạm dừng' : 'Tiếp tục';
+        }
+
+        function toggleMute() {
+            appState.muted = !appState.muted;
+            saveState();
+            updateMuteUI();
+            if (!appState.muted) {
+                playCue('tick');
+                showToast('Đã bật âm thanh đếm nhịp');
+            }
+        }
+
+        function updateMuteUI() {
+            document.getElementById('muteIcon').textContent = appState.muted ? '🔇' : '🔊';
+            document.getElementById('muteLabel').textContent = appState.muted ? 'Đang tắt' : 'Âm thanh';
+        }
+
+        function toggleExerciseComplete(id) {
+            const idx = appState.completedIds.indexOf(id);
+            if (idx >= 0) {
+                appState.completedIds.splice(idx, 1);
+            } else {
+                appState.completedIds.push(id);
+                playCue('complete');
+                showToast('Tuyệt vời! Đã hoàn thành thêm 1 bài tập.');
+            }
+            saveState();
+            updateProgressUI();
+            renderExerciseGrid();
+        }
+
+        function resetProgress() {
+            appState.completedIds = [];
+            saveState();
+            updateProgressUI();
+            renderExerciseGrid();
+            showToast('Đã đặt lại tiến độ tập luyện hôm nay.');
+        }
+
+        function updateProgressUI() {
+            const done = appState.completedIds.length;
+            const total = EXERCISES.length;
+            const pct = Math.round((done / total) * 100);
+
+            document.getElementById('completedCount').textContent = done;
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+            document.getElementById('progressPercent').textContent = `${pct}%`;
+
+            const motEl = document.getElementById('progressMotivation');
+            if (done === 0) {
+                motEl.textContent = 'Hãy chọn nhóm cơ bên dưới và bắt đầu bài đầu tiên!';
+            } else if (done < 5) {
+                motEl.textContent = 'Khởi đầu rất tốt! Tiếp tục giữ vững nhịp độ nhé.';
+            } else if (done < 12) {
+                motEl.textContent = 'Bạn đang đốt cháy calo cực hiệu quả! Cố lên!';
+            } else if (done < total) {
+                motEl.textContent = 'Sắp chạm đích rồi! Chỉ còn vài động tác nữa thôi.';
+            } else {
+                motEl.textContent = '🏆 Xuất sắc! Bạn đã chinh phục toàn bộ lộ trình hôm nay!';
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastMessage').textContent = msg;
+            box.classList.remove('opacity-0', 'translate-y-3');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-3');
+            }, 2600);
+        }
+
+        /* =========================================================================
+         * 7. TRÌNH PHÁT BÀI TẬP & ĐỒNG HỒ HƯỚNG DẪN TỰ ĐỘNG
+         * ========================================================================= */
+        function startSingleExercise(id) {
+            const ex = EXERCISES.find(item => item.id === id);
+            if (!ex) return;
+            openWorkoutQueue([ex]);
+        }
+
+        function startGuidedRoutine() {
+            // Tạo lộ trình cân bằng 6 bài (2 Bụng + 2 Ngực + 2 Đùi) hoặc theo tab đang chọn
+            let list = [];
+            if (appState.category === 'all') {
+                const abs = EXERCISES.filter(e => e.category === 'abs').slice(0, 2);
+                const chest = EXERCISES.filter(e => e.category === 'chest').slice(0, 2);
+                const thighs = EXERCISES.filter(e => e.category === 'thighs').slice(0, 2);
+                list = [abs[0], chest[0], thighs[0], abs[1], chest[1], thighs[1]];
+            } else {
+                list = EXERCISES.filter(e => e.category === appState.category);
+            }
+            openWorkoutQueue(list);
+        }
+
+        function openWorkoutQueue(queue) {
+            playerState = {
+                active: true,
+                queue: queue,
+                currentIndex: 0,
+                isRest: false,
+                timeLeft: queue[0].duration[appState.difficulty],
+                totalTime: queue[0].duration[appState.difficulty],
+                paused: false,
+                intervalId: null
+            };
+
+            document.getElementById('workoutModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            loadCurrentWorkoutStep();
+            startTimerLoop();
+            playCue('start');
+        }
+
+        function closeWorkoutModal() {
+            playerState.active = false;
+            clearInterval(playerState.intervalId);
+            document.getElementById('workoutModal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function loadCurrentWorkoutStep() {
+            const ex = playerState.queue[playerState.currentIndex];
+            const colors = getCategoryColors(ex.category);
+
+            const badge = document.getElementById('modalBadge');
+            badge.textContent = ex.categoryName;
+            badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${colors.badgeBg}`;
+
+            document.getElementById('modalStepCounter').textContent =
+                `Bài ${playerState.currentIndex + 1} / ${playerState.queue.length}`;
+
+            if (playerState.isRest) {
+                document.getElementById('modalStateTitle').textContent = '🌿 NGHỈ NGƠI & HÍT THỞ SÂU';
+                document.getElementById('modalStateTitle').className = 'text-sm font-bold uppercase tracking-widest text-cyan-400';
+                document.getElementById('modalTitle').textContent = `Chuẩn bị: ${ex.name}`;
+                document.getElementById('modalPhasePill').textContent = 'Thả lỏng cơ bắp • Uống ngụm nước nhỏ';
+                document.getElementById('timerRing').setAttribute('stroke', '#38bdf8');
+            } else {
+                document.getElementById('modalStateTitle').textContent = '🔥 ĐANG TẬP LUYỆN';
+                document.getElementById('modalStateTitle').className = 'text-sm font-bold uppercase tracking-widest text-emerald-400';
+                document.getElementById('modalTitle').textContent = ex.name;
+                document.getElementById('timerRing').setAttribute('stroke', colors.primary);
+            }
+
+            document.getElementById('targetRepLabel').textContent = `Mục tiêu: ${ex.reps[appState.difficulty]}`;
+            document.getElementById('modalBreath').textContent = ex.breathing;
+            document.getElementById('modalMistake').textContent = ex.mistake;
+
+            document.getElementById('modalStepsList').innerHTML = ex.steps
+                .map(s => `<li>${s}</li>`)
+                .join('');
+
+            updateTimerVisual();
+        }
+
+        function updateTimerVisual() {
+            document.getElementById('timerDisplay').textContent = `${playerState.timeLeft}s`;
+            const circumference = 326.72; // 2 * PI * 52
+            const ratio = Math.max(0, playerState.timeLeft / playerState.totalTime);
+            const offset = circumference * (1 - ratio);
+            document.getElementById('timerRing').style.strokeDashoffset = offset;
+        }
+
+        function startTimerLoop() {
+            clearInterval(playerState.intervalId);
+            playerState.intervalId = setInterval(() => {
+                if (!playerState.active || playerState.paused) return;
+
+                playerState.timeLeft -= 1;
+
+                if (playerState.timeLeft <= 3 && playerState.timeLeft > 0) {
+                    playCue('tick');
+                }
+
+                if (playerState.timeLeft <= 0) {
+                    if (playerState.isRest) {
+                        // Hết thời gian nghỉ -> Bắt đầu tập bài tiếp theo
+                        playerState.isRest = false;
+                        const ex = playerState.queue[playerState.currentIndex];
+                        playerState.totalTime = ex.duration[appState.difficulty];
+                        playerState.timeLeft = playerState.totalTime;
+                        playCue('start');
+                        loadCurrentWorkoutStep();
+                    } else {
+                        // Hoàn thành bài hiện tại
+                        completeAndNextStep();
+                    }
+                    return;
+                }
+
+                updateTimerVisual();
+            }, 1000);
+        }
+
+        function toggleTimerPause() {
+            playerState.paused = !playerState.paused;
+            const btn = document.getElementById('timerPauseBtn');
+            btn.textContent = playerState.paused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+        }
+
+        function completeAndNextStep() {
+            const currentEx = playerState.queue[playerState.currentIndex];
+            if (!playerState.isRest && currentEx && !appState.completedIds.includes(currentEx.id)) {
+                appState.completedIds.push(currentEx.id);
+                saveState();
+                updateProgressUI();
+                renderExerciseGrid();
+            }
+
+            if (playerState.currentIndex + 1 < playerState.queue.length) {
+                playerState.currentIndex += 1;
+                playerState.isRest = true;
+                playerState.totalTime = 15;
+                playerState.timeLeft = 15;
+                playerState.paused = false;
+                document.getElementById('timerPauseBtn').textContent = '⏸ Tạm dừng';
+                playCue('rest');
+                loadCurrentWorkoutStep();
+            } else {
+                playCue('complete');
+                closeWorkoutModal();
+                showToast('🎉 Chúc mừng! Bạn đã hoàn thành xuất sắc phiên tập!');
+            }
+        }
+
+        function prevWorkoutStep() {
+            if (playerState.currentIndex > 0) {
+                playerState.currentIndex -= 1;
+            }
+            playerState.isRest = false;
+            const ex = playerState.queue[playerState.currentIndex];
+            playerState.totalTime = ex.duration[appState.difficulty];
+            playerState.timeLeft = playerState.totalTime;
+            playerState.paused = false;
+            document.getElementById('timerPauseBtn').textContent = '⏸ Tạm dừng';
+            loadCurrentWorkoutStep();
+        }
+
+        // Khởi chạy ứng dụng khi tải trang xong
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateMuteUI();
+            setDifficulty(appState.difficulty);
+            setDemoSpeed(1);
+            selectCategory(appState.category);
+            updateProgressUI();
+            requestAnimationFrame(animationLoop);
+        });
+    </script>
+</body>
+</html>

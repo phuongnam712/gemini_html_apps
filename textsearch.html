@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TextSearch — Distraction-Free Answers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom scrollbar for history sidebar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.3); border-radius: 2px; }
+    </style>
+</head>
+<body class="h-full bg-stone-50 dark:bg-zinc-950 text-stone-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col justify-between">
+
+    <!-- Top Navigation / Controls -->
+    <header class="w-full max-w-3xl mx-auto px-6 py-6 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <span class="text-xs uppercase tracking-widest font-mono text-stone-400 dark:text-zinc-500 font-semibold">TextQuery v1.0</span>
+        </div>
+        <div class="flex items-center space-x-3">
+            <!-- History Toggle Button -->
+            <button id="history-toggle" aria-label="Toggle History" class="p-2 rounded-lg text-stone-500 dark:text-zinc-400 hover:bg-stone-200 dark:hover:bg-zinc-800 transition text-sm flex items-center space-x-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span class="hidden sm:inline">History</span>
+            </button>
+            <!-- Theme Toggle Button -->
+            <button id="theme-toggle" aria-label="Toggle Theme" class="p-2 rounded-lg text-stone-500 dark:text-zinc-400 hover:bg-stone-200 dark:hover:bg-zinc-800 transition">
+                <svg id="theme-icon-dark" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <svg id="theme-icon-light" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-2xl mx-auto px-6 flex-1 flex flex-col justify-center pb-20">
+        
+        <!-- App Branding / Title -->
+        <div id="welcome-state" class="text-center mb-8 transition-all duration-300">
+            <h1 class="text-3xl sm:text-4xl font-light tracking-tight mb-2">Pure Knowledge.</h1>
+            <p class="text-stone-500 dark:text-zinc-400 text-sm">Strictly text-only answers. No ads, no clutter.</p>
+        </div>
+
+        <!-- Search Bar Form -->
+        <form id="search-form" class="relative mb-8">
+            <div class="relative flex items-center">
+                <input 
+                    type="text" 
+                    id="query-input" 
+                    placeholder="Ask anything... (Press '/' to focus)" 
+                    autocomplete="off"
+                    class="w-full bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-xl px-5 py-4 pr-12 text-stone-900 dark:text-zinc-100 placeholder-stone-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-stone-400 dark:focus:ring-zinc-600 transition shadow-sm text-base"
+                >
+                <button type="submit" id="submit-btn" aria-label="Submit search" class="absolute right-3 p-2 text-stone-400 hover:text-stone-700 dark:hover:text-zinc-200 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </div>
+            <div class="flex justify-between items-center mt-2 px-1 text-xs text-stone-400 dark:text-zinc-600">
+                <span>Tip: Press <kbd class="px-1.5 py-0.5 bg-stone-100 dark:bg-zinc-800 rounded border border-stone-200 dark:border-zinc-700 font-mono">Enter</kbd> to search</span>
+                <span><kbd class="px-1.5 py-0.5 bg-stone-100 dark:bg-zinc-800 rounded border border-stone-200 dark:border-zinc-700 font-mono">Esc</kbd> to clear</span>
+            </div>
+        </form>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="hidden text-center py-12">
+            <div class="inline-block w-5 h-5 border-2 border-stone-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <p class="text-xs tracking-widest uppercase font-mono text-stone-400 dark:text-zinc-500">Synthesizing answer...</p>
+        </div>
+
+        <!-- Error Message Box -->
+        <div id="error-box" class="hidden bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-xl p-4 text-red-600 dark:text-red-400 text-sm mb-6"></div>
+
+        <!-- Results Display Box -->
+        <div id="result-container" class="hidden bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm transition-all">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-stone-100 dark:border-zinc-800">
+                <span id="result-query" class="text-xs uppercase font-mono tracking-wider text-stone-400 dark:text-zinc-500 truncate max-w-[80%]"></span>
+                <button id="copy-btn" class="text-xs text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100 flex items-center space-x-1 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round5" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    <span id="copy-text">Copy</span>
+                </button>
+            </div>
+            <div id="result-text" class="prose dark:prose-invert max-w-none text-stone-800 dark:text-zinc-200 text-base leading-relaxed whitespace-pre-wrap font-normal"></div>
+        </div>
+
+    </main>
+
+    <!-- History Drawer / Overlay -->
+    <div id="history-sidebar" class="fixed inset-y-0 right-0 w-80 bg-white dark:bg-zinc-900 border-l border-stone-200 dark:border-zinc-800 shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex flex-col">
+        <div class="p-5 border-b border-stone-200 dark:border-zinc-800 flex items-center justify-between">
+            <h2 class="font-medium text-sm tracking-tight">Search History</h2>
+            <div class="flex items-center space-x-2">
+                <button id="clear-history" class="text-xs text-stone-400 hover:text-red-500 transition">Clear all</button>
+                <button id="history-close" class="p-1 rounded-lg text-stone-400 hover:bg-stone-100 dark:hover:bg-zinc-800 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round5" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+        </div>
+        <div id="history-list" class="flex-1 overflow-y-auto p-4 space-y-2">
+            <!-- Dynamic history items -->
+        </div>
+    </div>
+
+    <!-- Backdrop for sidebar -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/20 dark:bg-black/50 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-300 z-40"></div>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-6 text-xs text-stone-400 dark:text-zinc-600 font-mono">
+        Text-only engine powered by Gemini API
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        // DOM Elements
+        const form = document.getElementById('search-form');
+        const queryInput = document.getElementById('query-input');
+        const loading = document.getElementById('loading');
+        const errorBox = document.getElementById('error-box');
+        const resultContainer = document.getElementById('result-container');
+        const resultQuery = document.getElementById('result-query');
+        const resultText = document.getElementById('result-text');
+        const welcomeState = document.getElementById('welcome-state');
+        const copyBtn = document.getElementById('copy-btn');
+        const copyText = document.getElementById('copy-text');
+        
+        const historyToggle = document.getElementById('history-toggle');
+        const historyClose = document.getElementById('history-close');
+        const historySidebar = document.getElementById('history-sidebar');
+        const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+        const historyList = document.getElementById('history-list');
+        const clearHistoryBtn = document.getElementById('clear-history');
+        const themeToggle = document.getElementById('theme-toggle');
+
+        // Theme management
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+            }
+        });
+
+        // History Management
+        let history = JSON.parse(localStorage.getItem('textsearch_history') || '[]');
+
+        function saveHistory(query, answer) {
+            // Remove duplicates
+            history = history.filter(item => item.query.toLowerCase() !== query.toLowerCase());
+            history.unshift({ query, answer, timestamp: Date.now() });
+            if (history.length > 50) history.pop();
+            localStorage.setItem('textsearch_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                historyList.innerHTML = '<p class="text-xs text-stone-400 dark:text-zinc-600 text-center py-6">No previous queries</p>';
+                return;
+            }
+            historyList.innerHTML = history.map((item, index) => `
+                <div class="group p-2.5 rounded-xl hover:bg-stone-100 dark:hover:bg-zinc-800/60 cursor-pointer transition flex items-center justify-between" onclick="loadHistoryItem(${index})">
+                    <span class="text-xs truncate text-stone-700 dark:text-zinc-300 pr-2">${escapeHtml(item.query)}</span>
+                    <button onclick="event.stopPropagation(); deleteHistoryItem(${index})" class="opacity-0 group-hover:opacity-100 text-stone-400 hover:text-red-500 transition p-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.loadHistoryItem = function(index) {
+            const item = history[index];
+            if (item) {
+                queryInput.value = item.query;
+                displayResult(item.query, item.answer);
+                toggleSidebar(false);
+            }
+        }
+
+        window.deleteHistoryItem = function(index) {
+            history.splice(index, 1);
+            localStorage.setItem('textsearch_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            history = [];
+            localStorage.setItem('textsearch_history', JSON.stringify(history));
+            renderHistory();
+        });
+
+        function toggleSidebar(open) {
+            if (open) {
+                historySidebar.classList.remove('translate-x-full');
+                sidebarBackdrop.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                historySidebar.classList.add('translate-x-full');
+                sidebarBackdrop.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        historyToggle.addEventListener('click', () => toggleSidebar(true));
+        historyClose.addEventListener('click', () => toggleSidebar(false));
+        sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+
+        renderHistory();
+
+        // Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.key === '/' && document.activeElement !== queryInput) {
+                e.preventDefault();
+                queryInput.focus();
+                queryInput.select();
+            } else if (e.key === 'Escape') {
+                queryInput.value = '';
+                queryInput.blur();
+                toggleSidebar(false);
+            }
+        });
+
+        // Copy Clipboard Helper (using execCommand for compatibility)
+        copyBtn.addEventListener('click', () => {
+            const textToCopy = resultText.innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    copyText.innerText = 'Copied';
+                    setTimeout(() => { copyText.innerText = 'Copy'; }, 2000);
+                }
+            } catch (err) {
+                console.error('Failed to copy text', err);
+            }
+            document.body.removeChild(textarea);
+        });
+
+        function escapeHtml(string) {
+            return string.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function displayResult(query, answer) {
+            welcomeState.classList.add('hidden');
+            errorBox.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            resultQuery.innerText = query;
+            resultText.innerText = answer;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Gemini API Execution with Exponential Backoff
+        async function fetchAnswer(query, retries = 3, delay = 1000) {
+            const systemPrompt = "You are a precise, minimalist, text-only information engine. Provide direct, concise, and accurate answers in plain text or clean standard text paragraphs. Strictly avoid markdown images, links with image cards, promotional content, ads, or rich media tags. Keep responses clear, professional, and well-structured with standard text.";
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: query }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    if (response.status === 429 && retries > 0) {
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        return fetchAnswer(query, retries - 1, delay * 2);
+                    }
+                    throw new Error(`Server returned status ${response.status}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    return candidate.content.parts[0].text;
+                } else {
+                    throw new Error("No answer generated. Please try a different query.");
+                }
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return fetchAnswer(query, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+
+        // Form Submit Handler
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            // UI State: Loading
+            loading.classList.remove('hidden');
+            errorBox.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            queryInput.blur();
+
+            try {
+                const answer = await fetchAnswer(query);
+                loading.classList.add('hidden');
+                displayResult(query, answer);
+                saveHistory(query, answer);
+            } catch (err) {
+                loading.classList.add('hidden');
+                errorBox.innerText = err.message || "An error occurred while fetching your answer. Please try again.";
+                errorBox.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

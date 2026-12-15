@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>60cm Photo Roll Length Calculator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Subtle custom scrollbar for preview area */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">Photo Roll Length Calculator</h1>
+                    <p class="text-xs text-slate-500">Calculate optimal paper consumption on a 60cm wide roll</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="resetBtn" type="button" class="text-xs font-medium text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3 py-2 rounded-lg transition-colors">
+                    Reset Defaults
+                </button>
+                <button id="copySummaryBtn" type="button" class="text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 px-3.5 py-2 rounded-lg shadow-sm transition-colors flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
+                    <span id="copyBtnText">Copy Result</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+
+            <!-- Left Column: Input Controls -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Card 1: Quantity & Photo Dimensions -->
+                <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h2 class="text-base font-semibold text-slate-800">1. Photo Specifications</h2>
+                        <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Units: cm</span>
+                    </div>
+
+                    <!-- Number of Photos -->
+                    <div>
+                        <label for="photoCount" class="block text-sm font-medium text-slate-700 mb-1.5">Number of Photos</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="photoCount" min="1" max="100000" step="1" value="24"
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-semibold text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                            <div class="flex gap-1 shrink-0">
+                                <button type="button" data-add="-1" class="qty-step bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold w-10 h-11 rounded-xl transition">-1</button>
+                                <button type="button" data-add="1" class="qty-step bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold w-10 h-11 rounded-xl transition">+1</button>
+                                <button type="button" data-add="10" class="qty-step bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold w-11 h-11 rounded-xl transition">+10</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preset Photo Sizes -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">Quick Presets (cm)</label>
+                        <div class="grid grid-cols-3 gap-2" id="presetGrid">
+                            <button type="button" data-w="3" data-h="4" class="preset-btn text-xs py-2 px-2 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-700 font-medium transition text-center">
+                                3 × 4 cm<span class="block text-[10px] text-slate-400">ID Photo</span>
+                            </button>
+                            <button type="button" data-w="4" data-h="6" class="preset-btn text-xs py-2 px-2 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-700 font-medium transition text-center">
+                                4 × 6 cm<span class="block text-[10px] text-slate-400">Passport</span>
+                            </button>
+                            <button type="button" data-w="10" data-h="15" class="preset-btn active text-xs py-2 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-semibold transition text-center">
+                                10 × 15 cm<span class="block text-[10px] text-indigo-500">4 × 6"</span>
+                            </button>
+                            <button type="button" data-w="13" data-h="18" class="preset-btn text-xs py-2 px-2 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-700 font-medium transition text-center">
+                                13 × 18 cm<span class="block text-[10px] text-slate-400">5 × 7"</span>
+                            </button>
+                            <button type="button" data-w="15" data-h="21" class="preset-btn text-xs py-2 px-2 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-700 font-medium transition text-center">
+                                15 × 21 cm<span class="block text-[10px] text-slate-400">6 × 8"</span>
+                            </button>
+                            <button type="button" data-w="20" data-h="30" class="preset-btn text-xs py-2 px-2 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-700 font-medium transition text-center">
+                                20 × 30 cm<span class="block text-[10px] text-slate-400">8 × 12"</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Custom Width & Height -->
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label for="photoWidth" class="block text-sm font-medium text-slate-700 mb-1">Photo Width (cm)</label>
+                            <input type="number" id="photoWidth" min="0.1" max="500" step="0.1" value="10"
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                        </div>
+                        <div>
+                            <label for="photoHeight" class="block text-sm font-medium text-slate-700 mb-1">Photo Height (cm)</label>
+                            <input type="number" id="photoHeight" min="0.1" max="500" step="0.1" value="15"
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 2: Roll & Layout Settings -->
+                <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h2 class="text-base font-semibold text-slate-800">2. Paper Roll & Layout</h2>
+                    </div>
+
+                    <!-- Orientation Selector -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Photo Orientation on Roll</label>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-100 p-1 rounded-xl" id="orientationGroup">
+                            <button type="button" data-orient="auto" class="orient-btn active py-2 px-2 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">
+                                Auto-Optimize
+                            </button>
+                            <button type="button" data-orient="portrait" class="orient-btn py-2 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+                                As Entered
+                            </button>
+                            <button type="button" data-orient="landscape" class="orient-btn py-2 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">
+                                Rotated 90°
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Roll Width & Spacing -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label for="rollWidth" class="block text-xs font-medium text-slate-700 mb-1">Roll Width (cm)</label>
+                            <input type="number" id="rollWidth" min="1" max="500" step="0.5" value="60"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        </div>
+                        <div>
+                            <label for="photoGap" class="block text-xs font-medium text-slate-700 mb-1">Photo Gap (cm)</label>
+                            <input type="number" id="photoGap" min="0" max="20" step="0.1" value="0"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        </div>
+                        <div>
+                            <label for="edgeMargin" class="block text-xs font-medium text-slate-700 mb-1">Edge Margin (cm)</label>
+                            <input type="number" id="edgeMargin" min="0" max="20" step="0.1" value="0"
+                                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Right Column: Results & Visual Preview -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Warning Banner (Hidden by default) -->
+                <div id="warningBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3 text-rose-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <div>
+                        <h3 class="text-sm font-semibold" id="warningTitle">Size Exceeds Paper Width</h3>
+                        <p class="text-xs text-rose-700 mt-0.5" id="warningMessage">The photo dimensions are larger than the printable width of the paper roll.</p>
+                    </div>
+                </div>
+
+                <!-- Primary Result Hero Card -->
+                <section class="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-2xl p-6 sm:p-7 text-white shadow-md">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div>
+                            <p class="text-indigo-200 text-xs font-semibold uppercase tracking-wider mb-1">Required Paper Roll Length</p>
+                            <div class="flex items-baseline gap-3">
+                                <span id="resultCm" class="text-4xl sm:text-5xl font-bold tracking-tight">60.0</span>
+                                <span class="text-xl font-medium text-indigo-200">cm</span>
+                            </div>
+                            <p class="text-indigo-200 text-sm mt-1">
+                                Equivalent to <strong id="resultMeters" class="text-white font-semibold">0.60 meters</strong> on a <span id="displayRollWidth">60</span>cm roll
+                            </p>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl px-4 py-3 text-left sm:text-right">
+                            <span class="block text-[11px] uppercase tracking-wider text-indigo-200">Selected Layout</span>
+                            <span id="chosenOrientationBadge" class="text-sm font-semibold text-white">Rotated (15 × 10 cm)</span>
+                            <span id="savingsNote" class="block text-xs text-emerald-300 mt-0.5">Saves 30.0 cm vs unrotated</span>
+                        </div>
+                    </div>
+
+                    <!-- Key Metrics Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/15">
+                        <div class="bg-white/10 rounded-xl p-3">
+                            <span class="block text-[11px] text-indigo-200">Photos / Row</span>
+                            <span id="metricPerRow" class="text-lg font-bold">6</span>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-3">
+                            <span class="block text-[11px] text-indigo-200">Total Rows</span>
+                            <span id="metricRows" class="text-lg font-bold">4</span>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-3">
+                            <span class="block text-[11px] text-indigo-200">Paper Efficiency</span>
+                            <span id="metricEfficiency" class="text-lg font-bold">100%</span>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-3">
+                            <span class="block text-[11px] text-indigo-200">Total Area</span>
+                            <span id="metricArea" class="text-lg font-bold">0.36 m²</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Orientation Comparison Table -->
+                <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h3 class="text-sm font-semibold text-slate-800 mb-3">Orientation Comparison</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500">
+                                    <th class="py-2 font-medium">Orientation</th>
+                                    <th class="py-2 font-medium">Cell (W × L)</th>
+                                    <th class="py-2 font-medium">Across Roll</th>
+                                    <th class="py-2 font-medium">Rows</th>
+                                    <th class="py-2 font-medium text-right">Paper Length</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="comparisonBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Scaled Visual Roll Preview -->
+                <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-800">Scaled Paper Roll Layout Preview</h3>
+                            <p class="text-xs text-slate-500" id="previewSubtitle">Showing 24 photos arranged in 4 rows × 6 columns</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-slate-500">
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-sm bg-indigo-500 inline-block"></span> Photo
+                            </span>
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-sm bg-slate-200 border border-slate-300 inline-block"></span> Unused Paper
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Container -->
+                    <div id="canvasWrapper" class="w-full bg-slate-100 rounded-xl border border-slate-200 p-4 flex justify-center overflow-hidden">
+                        <canvas id="rollCanvas" class="max-w-full rounded shadow-sm bg-white"></canvas>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+        Copied calculation summary to clipboard!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const photoCountInput = document.getElementById('photoCount');
+            const photoWidthInput = document.getElementById('photoWidth');
+            const photoHeightInput = document.getElementById('photoHeight');
+            const rollWidthInput = document.getElementById('rollWidth');
+            const photoGapInput = document.getElementById('photoGap');
+            const edgeMarginInput = document.getElementById('edgeMargin');
+
+            const presetBtns = document.querySelectorAll('.preset-btn');
+            const orientBtns = document.querySelectorAll('.orient-btn');
+            const qtyStepBtns = document.querySelectorAll('.qty-step');
+            const resetBtn = document.getElementById('resetBtn');
+            const copySummaryBtn = document.getElementById('copySummaryBtn');
+
+            const warningBanner = document.getElementById('warningBanner');
+            const warningTitle = document.getElementById('warningTitle');
+            const warningMessage = document.getElementById('warningMessage');
+
+            const resultCm = document.getElementById('resultCm');
+            const resultMeters = document.getElementById('resultMeters');
+            const displayRollWidth = document.getElementById('displayRollWidth');
+            const chosenOrientationBadge = document.getElementById('chosenOrientationBadge');
+            const savingsNote = document.getElementById('savingsNote');
+
+            const metricPerRow = document.getElementById('metricPerRow');
+            const metricRows = document.getElementById('metricRows');
+            const metricEfficiency = document.getElementById('metricEfficiency');
+            const metricArea = document.getElementById('metricArea');
+            const comparisonBody = document.getElementById('comparisonBody');
+            const previewSubtitle = document.getElementById('previewSubtitle');
+
+            const canvas = document.getElementById('rollCanvas');
+            const ctx = canvas.getContext('2d');
+            const canvasWrapper = document.getElementById('canvasWrapper');
+
+            // Application State
+            let selectedOrientation = 'auto'; // 'auto' | 'portrait' | 'landscape'
+            let lastCalculationSummary = '';
+
+            // Helper: Evaluate a single layout orientation
+            function evaluateOrientation(label, cellW, cellL, rollW, count, gap, margin) {
+                const usableWidth = rollW - (2 * margin);
+                if (usableWidth < cellW || cellW <= 0 || cellL <= 0) {
+                    return {
+                        label,
+                        cellW,
+                        cellL,
+                        fits: false,
+                        perRow: 0,
+                        rows: 0,
+                        totalLength: Infinity
+                    };
+                }
+
+                // Solve: perRow * cellW + (perRow - 1) * gap <= usableWidth
+                // perRow * (cellW + gap) <= usableWidth + gap
+                const perRow = Math.floor((usableWidth + gap) / (cellW + gap));
+                if (perRow < 1) {
+                    return { label, cellW, cellL, fits: false, perRow: 0, rows: 0, totalLength: Infinity };
+                }
+
+                const rows = Math.ceil(count / perRow);
+                const totalLength = (2 * margin) + (rows * cellL) + (Math.max(0, rows - 1) * gap);
+
+                return {
+                    label,
+                    cellW,
+                    cellL,
+                    fits: true,
+                    perRow,
+                    rows,
+                    totalLength
+                };
+            }
+
+            // Main Calculation Function
+            function calculate() {
+                const count = Math.max(1, Math.floor(parseFloat(photoCountInput.value) || 0));
+                const w = Math.max(0.1, parseFloat(photoWidthInput.value) || 0);
+                const h = Math.max(0.1, parseFloat(photoHeightInput.value) || 0);
+                const rollW = Math.max(1, parseFloat(rollWidthInput.value) || 60);
+                const gap = Math.max(0, parseFloat(photoGapInput.value) || 0);
+                const margin = Math.max(0, parseFloat(edgeMarginInput.value) || 0);
+
+                displayRollWidth.textContent = rollW;
+
+                // Evaluate both orientations
+                const optPortrait = evaluateOrientation('As Entered', w, h, rollW, count, gap, margin);
+                const optLandscape = evaluateOrientation('Rotated 90°', h, w, rollW, count, gap, margin);
+
+                let chosen = null;
+                let other = null;
+
+                if (selectedOrientation === 'portrait') {
+                    chosen = optPortrait;
+                    other = optLandscape;
+                } else if (selectedOrientation === 'landscape') {
+                    chosen = optLandscape;
+                    other = optPortrait;
+                } else {
+                    // Auto-optimize
+                    if (optPortrait.fits && optLandscape.fits) {
+                        if (optLandscape.totalLength < optPortrait.totalLength) {
+                            chosen = optLandscape;
+                            other = optPortrait;
+                        } else {
+                            chosen = optPortrait;
+                            other = optLandscape;
+                        }
+                    } else if (optPortrait.fits) {
+                        chosen = optPortrait;
+                        other = optLandscape;
+                    } else if (optLandscape.fits) {
+                        chosen = optLandscape;
+                        other = optPortrait;
+                    } else {
+                        chosen = optPortrait;
+                        other = optLandscape;
+                    }
+                }
+
+                // Update Comparison Table
+                renderComparisonTable(optPortrait, optLandscape, chosen);
+
+                // Handle Impossible Fit
+                if (!chosen.fits) {
+                    warningBanner.classList.remove('hidden');
+                    if (selectedOrientation !== 'auto' && other.fits) {
+                        warningTitle.textContent = `Cannot fit in "${chosen.label}" orientation`;
+                        warningMessage.textContent = `A ${chosen.cellW}cm wide photo plus margins exceeds the ${rollW}cm roll width. Switch to "Auto-Optimize" or "${other.label}" to fit.`;
+                    } else {
+                        warningTitle.textContent = 'Photo Exceeds Paper Roll Width';
+                        warningMessage.textContent = `Neither ${w}cm nor ${h}cm fits inside the ${rollW}cm roll width (after ${margin}cm edge margins).`;
+                    }
+
+                    resultCm.textContent = '—';
+                    resultMeters.textContent = 'N/A';
+                    chosenOrientationBadge.textContent = 'Does Not Fit';
+                    savingsNote.textContent = 'Adjust size or roll width';
+                    metricPerRow.textContent = '0';
+                    metricRows.textContent = '0';
+                    metricEfficiency.textContent = '0%';
+                    metricArea.textContent = '0 m²';
+                    previewSubtitle.textContent = 'Cannot render layout — photo wider than roll.';
+                    clearCanvas();
+                    return;
+                }
+
+                // Hide Warning
+                warningBanner.classList.add('hidden');
+
+                // Format Outputs
+                const lengthCm = chosen.totalLength;
+                const lengthM = lengthCm / 100;
+                const totalRollAreaCm2 = rollW * lengthCm;
+                const usedPhotoAreaCm2 = count * (w * h);
+                const efficiency = totalRollAreaCm2 > 0 ? Math.min(100, (usedPhotoAreaCm2 / totalRollAreaCm2) * 100) : 0;
+                const totalAreaM2 = totalRollAreaCm2 / 10000;
+
+                resultCm.textContent = lengthCm.toFixed(1);
+                resultMeters.textContent = `${lengthM.toFixed(2)} meters`;
+                chosenOrientationBadge.textContent = `${chosen.label} (${chosen.cellW} × ${chosen.cellL} cm)`;
+
+                if (other.fits) {
+                    const diff = other.totalLength - chosen.totalLength;
+                    if (Math.abs(diff) < 0.05) {
+                        savingsNote.textContent = 'Same length in both orientations';
+                        savingsNote.className = 'block text-xs text-indigo-200 mt-0.5';
+                    } else if (diff > 0) {
+                        savingsNote.textContent = `Saves ${diff.toFixed(1)} cm vs ${other.label}`;
+                        savingsNote.className = 'block text-xs text-emerald-300 mt-0.5';
+                    } else {
+                        savingsNote.textContent = `Uses ${Math.abs(diff).toFixed(1)} cm more than ${other.label}`;
+                        savingsNote.className = 'block text-xs text-amber-300 mt-0.5';
+                    }
+                } else {
+                    savingsNote.textContent = 'Only orientation that fits roll width';
+                    savingsNote.className = 'block text-xs text-indigo-200 mt-0.5';
+                }
+
+                metricPerRow.textContent = chosen.perRow;
+                metricRows.textContent = chosen.rows.toLocaleString();
+                metricEfficiency.textContent = `${efficiency.toFixed(1)}%`;
+                metricArea.textContent = `${totalAreaM2.toFixed(2)} m²`;
+
+                lastCalculationSummary = `Roll Width: ${rollW}cm | Photos: ${count} pcs (${w}×${h}cm) | Layout: ${chosen.perRow}/row × ${chosen.rows} rows (${chosen.label}) | Required Length: ${lengthCm.toFixed(1)} cm (${lengthM.toFixed(2)} m)`;
+
+                // Draw Visual Roll
+                drawRollPreview(rollW, lengthCm, count, chosen.cellW, chosen.cellL, chosen.perRow, chosen.rows, gap, margin);
+            }
+
+            // Render Orientation Comparison Table
+            function renderComparisonTable(optP, optL, chosen) {
+                const rows = [optP, optL];
+                comparisonBody.innerHTML = rows.map(opt => {
+                    const isSelected = chosen && chosen.fits && opt.label === chosen.label;
+                    const rowClass = isSelected ? 'bg-indigo-50/70 font-semibold text-indigo-950' : 'text-slate-600';
+                    const badge = isSelected ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase bg-indigo-600 text-white rounded">Active</span>' : '';
+
+                    if (!opt.fits) {
+                        return `
+                            <tr class="${rowClass}">
+                                <td class="py-2.5">${opt.label}</td>
+                                <td class="py-2.5">${opt.cellW} × ${opt.cellL} cm</td>
+                                <td class="py-2.5 text-rose-600" colspan="3">Too wide for roll</td>
+                            </tr>
+                        `;
+                    }
+
+                    return `
+                        <tr class="${rowClass}">
+                            <td class="py-2.5">${opt.label}${badge}</td>
+                            <td class="py-2.5">${opt.cellW} × ${opt.cellL} cm</td>
+                            <td class="py-2.5">${opt.perRow} pcs</td>
+                            <td class="py-2.5">${opt.rows}</td>
+                            <td class="py-2.5 text-right">${opt.totalLength.toFixed(1)} cm (${(opt.totalLength / 100).toFixed(2)}m)</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Clear Canvas
+            function clearCanvas() {
+                canvas.width = 400;
+                canvas.height = 140;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Adjust dimensions to preview layout', canvas.width / 2, canvas.height / 2);
+            }
+
+            // Draw Scaled 2D Visual Roll
+            function drawRollPreview(rollW, totalLen, count, cellW, cellL, perRow, totalRows, gap, margin) {
+                const containerWidth = Math.max(260, canvasWrapper.clientWidth - 32);
+                const dpr = window.devicePixelRatio || 1;
+
+                // Cap displayed rows if roll is extremely long so canvas remains crisp & fast
+                const maxPreviewRows = 35;
+                const isTruncated = totalRows > maxPreviewRows;
+                const displayRows = isTruncated ? maxPreviewRows : totalRows;
+                const displayLen = isTruncated
+                    ? margin + (displayRows * cellL) + (Math.max(0, displayRows - 1) * gap)
+                    : totalLen;
+
+                previewSubtitle.textContent = isTruncated
+                    ? `Showing first ${displayRows} of ${totalRows} rows (${perRow} photos/row, ${count} total)`
+                    : `Showing all ${count} photos arranged in ${totalRows} row${totalRows > 1 ? 's' : ''} × ${perRow} col${perRow > 1 ? 's' : ''}`;
+
+                // Padding around the roll drawing for ruler annotations
+                const padLeft = 36;
+                const padRight = 16;
+                const padTop = 32;
+                const padBottom = isTruncated ? 34 : 20;
+
+                const availW = containerWidth - padLeft - padRight;
+                const scale = availW / rollW; // pixels per cm
+
+                const rollPxW = rollW * scale;
+                const rollPxH = Math.max(40, displayLen * scale);
+
+                const logicalW = rollPxW + padLeft + padRight;
+                const logicalH = rollPxH + padTop + padBottom;
+
+                canvas.style.width = `${logicalW}px`;
+                canvas.style.height = `${logicalH}px`;
+                canvas.width = Math.round(logicalW * dpr);
+                canvas.height = Math.round(logicalH * dpr);
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, logicalW, logicalH);
+
+                // Draw Top Width Dimension Line (60 cm)
+                ctx.strokeStyle = '#64748b';
+                ctx.fillStyle = '#475569';
+                ctx.lineWidth = 1;
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+
+                const rulerY = 16;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, rulerY);
+                ctx.lineTo(padLeft + rollPxW, rulerY);
+                ctx.moveTo(padLeft, rulerY - 4);
+                ctx.lineTo(padLeft, rulerY + 4);
+                ctx.moveTo(padLeft + rollPxW, rulerY - 4);
+                ctx.lineTo(padLeft + rollPxW, rulerY + 4);
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                const labelText = `${rollW} cm width`;
+                const textW = ctx.measureText(labelText).width + 10;
+                ctx.fillRect(padLeft + rollPxW / 2 - textW / 2, rulerY - 7, textW, 14);
+                ctx.fillStyle = '#334155';
+                ctx.fillText(labelText, padLeft + rollPxW / 2, rulerY + 4);
+
+                // Draw Left Length Dimension Line
+                ctx.beginPath();
+                ctx.moveTo(18, padTop);
+                ctx.lineTo(18, padTop + rollPxH);
+                ctx.moveTo(14, padTop);
+                ctx.lineTo(22, padTop);
+                ctx.moveTo(14, padTop + rollPxH);
+                ctx.lineTo(22, padTop + rollPxH);
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(12, padTop + rollPxH / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.fillStyle = '#334155';
+                ctx.fillText(`${totalLen.toFixed(1)} cm`, 0, 0);
+                ctx.restore();
+
+                // Draw Paper Roll Base Background (Unused Paper)
+                ctx.fillStyle = '#e2e8f0';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(padLeft, padTop, rollPxW, rollPxH);
+                ctx.strokeRect(padLeft, padTop, rollPxW, rollPxH);
+
+                // Draw Printable Inner Area Guide if margin > 0
+                if (margin > 0) {
+                    ctx.save();
+                    ctx.setLineDash([3, 3]);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(
+                        padLeft + margin * scale,
+                        padTop + margin * scale,
+                        (rollW - 2 * margin) * scale,
+                        rollPxH - (isTruncated ? margin * scale : 2 * margin * scale)
+                    );
+                    ctx.restore();
+                }
+
+                // Draw Individual Photos
+                let drawnCount = 0;
+                for (let r = 0; r < displayRows; r++) {
+                    for (let c = 0; c < perRow; c++) {
+                        if (drawnCount >= count) break;
+
+                        const xCm = margin + c * (cellW + gap);
+                        const yCm = margin + r * (cellL + gap);
+
+                        const px = padLeft + xCm * scale;
+                        const py = padTop + yCm * scale;
+                        const pw = cellW * scale;
+                        const ph = cellL * scale;
+
+                        // Photo rectangle fill
+                        ctx.fillStyle = '#6366f1';
+                        ctx.fillRect(px, py, pw, ph);
+
+                        // Photo crisp border
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = Math.max(0.75, Math.min(1.5, pw * 0.03));
+                        ctx.strokeRect(px, py, pw, ph);
+
+                        // Draw subtle index number if box is large enough
+                        if (pw > 22 && ph > 16) {
+                            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                            ctx.font = `600 ${Math.min(11, Math.floor(ph * 0.35))}px Inter, sans-serif`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(`${drawnCount + 1}`, px + pw / 2, py + ph / 2);
+                        }
+
+                        drawnCount++;
+                    }
+                }
+
+                // Truncation indicator at bottom if roll is super long
+                if (isTruncated) {
+                    const grad = ctx.createLinearGradient(0, padTop + rollPxH - 25, 0, padTop + rollPxH);
+                    grad.addColorStop(0, 'rgba(241, 245, 249, 0)');
+                    grad.addColorStop(1, 'rgba(241, 245, 249, 0.95)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(padLeft, padTop + rollPxH - 25, rollPxW, 25);
+
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '600 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'alphabetic';
+                    ctx.fillText(`+ ${totalRows - displayRows} more rows below (${totalLen.toFixed(1)} cm total)`, padLeft + rollPxW / 2, padTop + rollPxH + 18);
+                }
+
+                ctx.restore();
+            }
+
+            // Update Preset Button Styling
+            function syncPresetHighlight() {
+                const currentW = parseFloat(photoWidthInput.value);
+                const currentH = parseFloat(photoHeightInput.value);
+                presetBtns.forEach(btn => {
+                    const bw = parseFloat(btn.dataset.w);
+                    const bh = parseFloat(btn.dataset.h);
+                    if (bw === currentW && bh === currentH) {
+                        btn.className = 'preset-btn active text-xs py-2 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 font-semibold transition text-center';
+                    } else {
+                        btn.className = 'preset-btn text-xs py-2 px-2 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-700 font-medium transition text-center';
+                    }
+                });
+            }
+
+            // Event Listeners: Inputs
+            [photoCountInput, photoWidthInput, photoHeightInput, rollWidthInput, photoGapInput, edgeMarginInput].forEach(input => {
+                input.addEventListener('input', () => {
+                    syncPresetHighlight();
+                    calculate();
+                });
+            });
+
+            // Event Listeners: Preset Buttons
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    photoWidthInput.value = btn.dataset.w;
+                    photoHeightInput.value = btn.dataset.h;
+                    syncPresetHighlight();
+                    calculate();
+                });
+            });
+
+            // Event Listeners: Quantity Step Buttons
+            qtyStepBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const delta = parseInt(btn.dataset.add, 10);
+                    const current = Math.max(1, parseInt(photoCountInput.value, 10) || 1);
+                    photoCountInput.value = Math.max(1, current + delta);
+                    calculate();
+                });
+            });
+
+            // Event Listeners: Orientation Toggle
+            orientBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedOrientation = btn.dataset.orient;
+                    orientBtns.forEach(b => {
+                        if (b === btn) {
+                            b.className = 'orient-btn active py-2 px-2 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition';
+                        } else {
+                            b.className = 'orient-btn py-2 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+                        }
+                    });
+                    calculate();
+                });
+            });
+
+            // Reset Button
+            resetBtn.addEventListener('click', () => {
+                photoCountInput.value = 24;
+                photoWidthInput.value = 10;
+                photoHeightInput.value = 15;
+                rollWidthInput.value = 60;
+                photoGapInput.value = 0;
+                edgeMarginInput.value = 0;
+                selectedOrientation = 'auto';
+                orientBtns.forEach(b => {
+                    if (b.dataset.orient === 'auto') {
+                        b.className = 'orient-btn active py-2 px-2 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition';
+                    } else {
+                        b.className = 'orient-btn py-2 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+                    }
+                });
+                syncPresetHighlight();
+                calculate();
+            });
+
+            // Copy Summary to Clipboard
+            copySummaryBtn.addEventListener('click', () => {
+                if (!lastCalculationSummary) return;
+                const tempInput = document.createElement('textarea');
+                tempInput.value = lastCalculationSummary;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+
+                const toast = document.getElementById('toast');
+                toast.classList.remove('opacity-0');
+                setTimeout(() => toast.classList.add('opacity-0'), 2200);
+            });
+
+            // Redraw canvas responsively on window resize
+            window.addEventListener('resize', calculate);
+
+            // Initial run
+            calculate();
+        });
+    </script>
+</body>
+</html>

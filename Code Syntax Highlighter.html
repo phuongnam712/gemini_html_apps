@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gemini-Style Code Highlighter</title>
+  
+  <!-- Google Fonts: Google Sans & Fira Code (Monospace) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Highlight.js Dark Theme (Atom One Dark style) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+  
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #131314; /* Gemini Main Dark Canvas */
+      color: #e3e3e3;
+      /* Gemini Font Stack: Google Sans -> System UI Fallbacks */
+      font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h2 {
+      font-weight: 500;
+      font-size: 22px;
+      letter-spacing: -0.2px;
+      color: #e3e3e3;
+      margin-bottom: 8px;
+    }
+
+    /* Input Controls */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    select, button {
+      background-color: #1e1f20;
+      color: #c4c7c5;
+      font-family: 'Google Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid #444746;
+      padding: 10px 16px;
+      border-radius: 20px; /* Gemini Pills */
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      background-color: #282a2c;
+      border-color: #8e918f;
+      color: #e3e3e3;
+    }
+
+    textarea {
+      width: 100%;
+      height: 160px;
+      background-color: #1e1f20;
+      color: #e3e3e3;
+      border: 1px solid #444746;
+      border-radius: 16px;
+      padding: 16px;
+      /* Code input uses clean monospace */
+      font-family: 'Fira Code', Consolas, Monaco, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea:focus {
+      border-color: #a8c7fa; /* Gemini Focus Blue */
+    }
+
+    /* Output Card (Gemini Style) */
+    .code-card {
+      background-color: #1e1f20;
+      border-radius: 16px;
+      border: 1px solid #333537;
+      overflow: hidden;
+      margin-top: 12px;
+      display: none;
+    }
+
+    .card-header {
+      background-color: #282a2c;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #c4c7c5;
+      letter-spacing: 0.2px;
+    }
+
+    .copy-btn {
+      background: none;
+      border: none;
+      color: #c4c7c5;
+      font-family: 'Google Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .copy-btn:hover {
+      background-color: #3b3d40;
+      color: #e3e3e3;
+    }
+
+    /* Syntax Rendered Area */
+    pre {
+      margin: 0;
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    code.hljs {
+      background: transparent;
+      padding: 0;
+      font-family: 'Fira Code', Consolas, Monaco, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>Code Syntax Highlighter</h2>
+    
+    <textarea id="codeInput" placeholder="Paste your code here..."></textarea>
+    
+    <div class="controls">
+      <select id="languageSelect">
+        <option value="auto">Auto Detect</option>
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+        <option value="html">HTML / XML</option>
+        <option value="css">CSS</option>
+        <option value="json">JSON</option>
+        <option value="cpp">C++</option>
+      </select>
+      
+      <button onclick="processCode()">Highlight Syntax</button>
+    </div>
+
+    <!-- Output Box -->
+    <div class="code-card" id="codeCard">
+      <div class="card-header">
+        <span id="detectedLang">code</span>
+        <button class="copy-btn" onclick="copyCode()">Copy code</button>
+      </div>
+      <pre><code id="codeOutput"></code></pre>
+    </div>
+  </div>
+
+  <!-- Highlight.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+
+  <script>
+    function processCode() {
+      const rawCode = document.getElementById('codeInput').value;
+      const lang = document.getElementById('languageSelect').value;
+      const outputElem = document.getElementById('codeOutput');
+      const card = document.getElementById('codeCard');
+      const langLabel = document.getElementById('detectedLang');
+
+      if (!rawCode.trim()) return;
+
+      let result;
+      if (lang === 'auto') {
+        result = hljs.highlightAuto(rawCode);
+        langLabel.innerText = result.language || 'code';
+      } else {
+        result = hljs.highlight(rawCode, { language: lang });
+        langLabel.innerText = lang;
+      }
+
+      outputElem.innerHTML = result.value;
+      card.style.display = 'block';
+    }
+
+    function copyCode() {
+      const rawCode = document.getElementById('codeInput').value;
+      navigator.clipboard.writeText(rawCode).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.innerText = 'Copied!';
+        setTimeout(() => btn.innerText = 'Copy code', 2000);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enigma Machine Simulator</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .enigma-container {
+            background-color: #2d2d2d;
+            border: 2px solid #444;
+            border-radius: 8px;
+            padding: 25px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            text-align: center;
+            color: #f39c12;
+            margin-top: 0;
+            letter-spacing: 2px;
+        }
+
+        .section {
+            background-color: #222;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+
+        .section h3 {
+            margin-top: 0;
+            color: #aaa;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .rotors-grid {
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .rotor-control {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .rotor-control label {
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        select, input[type="text"] {
+            background-color: #333;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 8px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #f39c12;
+        }
+
+        .plugboard-input {
+            width: 100%;
+            box-sizing: border-box;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .io-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        textarea {
+            background-color: #111;
+            color: #00ff00;
+            border: 1px solid #444;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 80px;
+            text-transform: uppercase;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #00ff00;
+        }
+
+        .instructions {
+            font-size: 11px;
+            color: #888;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="enigma-container">
+    <h1>ENIGMA I</h1>
+
+    <!-- Rotors Setup -->
+    <div class="section">
+        <h3>Rotor Configuration (Left to Right)</h3>
+        <div class="rotors-grid">
+            <div class="rotor-control">
+                <label>Rotor I</label>
+                <select id="rotor-left">
+                    <option value="I" selected>I</option>
+                    <option value="II">II</option>
+                    <option value="III">III</option>
+                </select>
+                <label style="margin-top: 8px;">Pos</label>
+                <select id="pos-left" class="rotor-pos"></select>
+            </div>
+
+            <div class="rotor-control">
+                <label>Rotor II</label>
+                <select id="rotor-middle">
+                    <option value="I">I</option>
+                    <option value="II" selected>II</option>
+                    <option value="III">III</option>
+                </select>
+                <label style="margin-top: 8px;">Pos</label>
+                <select id="pos-middle" class="rotor-pos"></select>
+            </div>
+
+            <div class="rotor-control">
+                <label>Rotor III</label>
+                <select id="rotor-right">
+                    <option value="I">I</option>
+                    <option value="II">II</option>
+                    <option value="III" selected>III</option>
+                </select>
+                <label style="margin-top: 8px;">Pos</label>
+                <select id="pos-right" class="rotor-pos"></select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plugboard Setup -->
+    <div class="section">
+        <h3>Plugboard (Steckerbrett)</h3>
+        <input type="text" id="plugboard" class="plugboard-input" placeholder="e.g. AB CD EF GH" maxlength="30">
+        <div class="instructions">Enter letter pairs separated by spaces to swap them.</div>
+    </div>
+
+    <!-- Input / Output -->
+    <div class="section io-container">
+        <div>
+            <h3>Input Message</h3>
+            <textarea id="input-text" placeholder="Type message here..."></textarea>
+        </div>
+        <div>
+            <h3>Output Ciphertext</h3>
+            <textarea id="output-text" readonly placeholder="Output will appear here..."></textarea>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    // Historical Enigma Wiring Specs
+    const ROTORS = {
+        'I':   { wiring: "EKMFLGDQVZNTOWYHXUSPAIBRCJ", notch: 'Q' },
+        'II':  { wiring: "AJDKSIRUXBLHWTMCQGZNPYFVOE", notch: 'E' },
+        'III': { wiring: "BDFHJLCPRTXVZNYEIWGAKMUSQO", notch: 'V' }
+    };
+
+    const REFLECTOR_B = "YRUHQSLDPXNGOKMIEBFZCWVJAT";
+
+    // Populate position dropdowns (A-Z)
+    const posSelects = document.querySelectorAll('.rotor-pos');
+    posSelects.forEach(select => {
+        for (let i = 0; i < 26; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = ALPHABET[i];
+            select.appendChild(opt);
+        }
+    });
+
+    // Parse Plugboard connections
+    function getPlugboardMap() {
+        const input = document.getElementById('plugboard').value.toUpperCase();
+        const pairs = input.trim().split(/\s+/);
+        const map = {};
+        
+        // Initialize default A->A mapping
+        for (let char of ALPHABET) map[char] = char;
+
+        for (let pair of pairs) {
+            if (pair.length === 2 && /^[A-Z]{2}$/.test(pair)) {
+                map[pair[0]] = pair[1];
+                map[pair[1]] = pair[0];
+            }
+        }
+        return map;
+    }
+
+    // Pass character forward through a rotor
+    function passForward(charIdx, rotorType, pos) {
+        const shift = pos;
+        const entryIdx = (charIdx + shift) % 26;
+        const wiredChar = ROTORS[rotorType].wiring[entryIdx];
+        const wiredIdx = ALPHABET.indexOf(wiredChar);
+        return (wiredIdx - shift + 26) % 26;
+    }
+
+    // Pass character backward through a rotor
+    function passBackward(charIdx, rotorType, pos) {
+        const shift = pos;
+        const entryIdx = (charIdx + shift) % 26;
+        const entryChar = ALPHABET[entryIdx];
+        const wiredIdx = ROTORS[rotorType].wiring.indexOf(entryChar);
+        return (wiredIdx - shift + 26) % 26;
+    }
+
+    // Step the rotors (handles double-stepping mechanism)
+    function stepRotors(posL, posM, posR, typeL, typeM, typeR) {
+        const notchM = ALPHABET.indexOf(ROTORS[typeM].notch);
+        const notchR = ALPHABET.indexOf(ROTORS[typeR].notch);
+
+        let newL = posL;
+        let newM = posM;
+        let newR = (posR + 1) % 26;
+
+        // Double-stepping logic
+        if (posM === notchM) {
+            newL = (posL + 1) % 26;
+            newM = (posM + 1) % 26;
+        } else if (posR === (notchR + 1) % 26) {
+            // Right rotor just passed notch, step middle
+            if (posR === (notchR + 1) % 26 && (posR - 1 + 26) % 26 === notchR) {
+                newM = (posM + 1) % 26;
+            }
+        }
+
+        return [newL, newM, newR];
+    }
+
+    // Main cipher logic for a single character
+    function encryptChar(char, state) {
+        if (!ALPHABET.includes(char)) return { char, state };
+
+        // 1. Step rotors
+        let [posL, posM, posR] = stepRotors(
+            state.posL, state.posM, state.posR,
+            state.typeL, state.typeM, state.typeR
+        );
+
+        // 2. Plugboard IN
+        let c = state.plugboard[char];
+        let idx = ALPHABET.indexOf(c);
+
+        // 3. Rotors Right -> Middle -> Left
+        idx = passForward(idx, state.typeR, posR);
+        idx = passForward(idx, state.typeM, posM);
+        idx = passForward(idx, state.typeL, posL);
+
+        // 4. Reflector (Reflector B)
+        const reflectedChar = REFLECTOR_B[idx];
+        idx = ALPHABET.indexOf(reflectedChar);
+
+        // 5. Rotors Left -> Middle -> Right
+        idx = passBackward(idx, state.typeL, posL);
+        idx = passBackward(idx, state.typeM, posM);
+        idx = passBackward(idx, state.typeR, posR);
+
+        // 6. Plugboard OUT
+        c = ALPHABET[idx];
+        c = state.plugboard[c];
+
+        return {
+            char: c,
+            state: { ...state, posL, posM, posR }
+        };
+    }
+
+    // Process entire string
+    function processText() {
+        const input = document.getElementById('input-text').value.toUpperCase();
+        const plugboard = getPlugboardMap();
+
+        let state = {
+            typeL: document.getElementById('rotor-left').value,
+            typeM: document.getElementById('rotor-middle').value,
+            typeR: document.getElementById('rotor-right').value,
+            posL: parseInt(document.getElementById('pos-left').value),
+            posM: parseInt(document.getElementById('pos-middle').value),
+            posR: parseInt(document.getElementById('pos-right').value),
+            plugboard: plugboard
+        };
+
+        let result = "";
+
+        for (let char of input) {
+            const res = encryptChar(char, state);
+            result += res.char;
+            state = res.state;
+        }
+
+        document.getElementById('output-text').value = result;
+    }
+
+    // Event Listeners for Real-time processing
+    document.getElementById('input-text').addEventListener('input', processText);
+    document.getElementById('plugboard').addEventListener('input', processText);
+    
+    document.querySelectorAll('select').forEach(select => {
+        select.addEventListener('change', processText);
+    });
+</script>
+
+</body>
+</html>

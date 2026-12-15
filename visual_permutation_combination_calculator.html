@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Permutation & Combination Calculator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-mono-code {
+            font-family: 'Fira Code', monospace;
+        }
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.8);
+        }
+        .item-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .item-card:hover {
+            transform: translateY(-2px);
+        }
+        .glow-effect {
+            box-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.25);
+        }
+        /* Strikethrough effect for math cancellations */
+        .cancel-strike {
+            position: relative;
+            display: inline-block;
+        }
+        .cancel-strike::after {
+            content: '';
+            position: absolute;
+            left: -2px;
+            right: -2px;
+            top: 50%;
+            height: 2px;
+            background: #ef4444;
+            transform: rotate(-15deg);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- TOP NAVBAR -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
+                    <i data-lucide="boxes" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+                        Visual Permutations & Combinations
+                    </h1>
+                    <p class="text-xs text-slate-400">Interactive Math & Sample Space Explorer</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="openGuideModal()" class="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg border border-slate-700 transition flex items-center gap-2">
+                    <i data-lucide="help-circle" class="w-4 h-4 text-brand-400"></i>
+                    <span>Concept Guide</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- CONTROLS & MODE SELECTION SECTION -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Side: Controls -->
+            <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-6">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-brand-400"></i> Parameters Setup
+                        </h2>
+                        <span class="text-xs bg-slate-800 text-slate-400 px-2.5 py-1 rounded-full border border-slate-700">Inputs</span>
+                    </div>
+
+                    <!-- Sliders & Inputs for n and r -->
+                    <div class="space-y-5">
+                        <!-- N Input -->
+                        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="input-n-range" class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                                    <span>Total Items (<strong class="text-brand-400 font-mono">n</strong>)</span>
+                                </label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="input-n-num" min="1" max="10" value="5" 
+                                        class="w-16 bg-slate-900 border border-slate-700 rounded-lg text-center font-mono text-brand-300 text-sm font-bold py-1 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                                </div>
+                            </div>
+                            <input type="range" id="input-n-range" min="1" max="10" value="5" 
+                                class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-500">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                                <span>n = 1</span>
+                                <span>n = 10</span>
+                            </div>
+                        </div>
+
+                        <!-- R Input -->
+                        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="input-r-range" class="text-sm font-medium text-slate-200 flex items-center gap-2">
+                                    <span>Chosen Items (<strong class="text-indigo-400 font-mono">r</strong>)</span>
+                                </label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="input-r-num" min="0" max="5" value="3" 
+                                        class="w-16 bg-slate-900 border border-slate-700 rounded-lg text-center font-mono text-indigo-300 text-sm font-bold py-1 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                                </div>
+                            </div>
+                            <input type="range" id="input-r-range" min="0" max="5" value="3" 
+                                class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                                <span>r = 0</span>
+                                <span id="r-range-max-label">r = 5</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item Theme Selector -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                        Visual Theme
+                    </label>
+                    <div class="grid grid-cols-4 gap-2" id="theme-selector">
+                        <button data-theme="balls" class="theme-btn active p-2 rounded-xl border border-brand-500/50 bg-brand-500/10 text-slate-200 text-xs font-medium flex flex-col items-center gap-1 hover:bg-slate-800 transition">
+                            <span class="text-base">🔴🔵</span>
+                            <span>Balls</span>
+                        </button>
+                        <button data-theme="letters" class="theme-btn p-2 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-400 text-xs font-medium flex flex-col items-center gap-1 hover:bg-slate-800 transition">
+                            <span class="text-base font-bold text-amber-400">A B C</span>
+                            <span>Letters</span>
+                        </button>
+                        <button data-theme="cards" class="theme-btn p-2 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-400 text-xs font-medium flex flex-col items-center gap-1 hover:bg-slate-800 transition">
+                            <span class="text-base">♠️♥️</span>
+                            <span>Cards</span>
+                        </button>
+                        <button data-theme="emojis" class="theme-btn p-2 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-400 text-xs font-medium flex flex-col items-center gap-1 hover:bg-slate-800 transition">
+                            <span class="text-base">🍎🍌</span>
+                            <span>Emojis</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Mode Picker -->
+            <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-brand-400"></i> Calculation Mode
+                        </h2>
+                        <span id="order-badge" class="text-xs px-2.5 py-1 rounded-full font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                            Order Matters
+                        </span>
+                    </div>
+
+                    <!-- 4 Main Mode Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="mode-selector">
+                        <!-- Permutation (nPr) -->
+                        <div data-mode="nPr" class="mode-card cursor-pointer p-4 rounded-xl border border-brand-500/80 bg-brand-500/10 hover:border-brand-500 transition relative group">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <div class="text-xs font-semibold text-brand-400 uppercase tracking-wide">Permutation</div>
+                                    <div class="text-lg font-bold text-white font-mono mt-0.5">nPr</div>
+                                </div>
+                                <span class="w-6 h-6 rounded-full bg-brand-500/20 text-brand-300 flex items-center justify-center text-xs font-bold font-mono">1</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-2">Order <strong>MATTERS</strong>, No Repetition</p>
+                            <p class="text-[11px] text-slate-400 mt-1 font-mono">n! / (n - r)!</p>
+                        </div>
+
+                        <!-- Combination (nCr) -->
+                        <div data-mode="nCr" class="mode-card cursor-pointer p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition relative group">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide group-hover:text-slate-300">Combination</div>
+                                    <div class="text-lg font-bold text-white font-mono mt-0.5">nCr</div>
+                                </div>
+                                <span class="w-6 h-6 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold font-mono">2</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-2">Order <strong>DOESN'T</strong> matter, No Repetition</p>
+                            <p class="text-[11px] text-slate-400 mt-1 font-mono">n! / [r!(n - r)!]</p>
+                        </div>
+
+                        <!-- Permutation with Repetition -->
+                        <div data-mode="nPr_rep" class="mode-card cursor-pointer p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition relative group">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide group-hover:text-slate-300">Permutation + Repetition</div>
+                                    <div class="text-lg font-bold text-white font-mono mt-0.5">n^r</div>
+                                </div>
+                                <span class="w-6 h-6 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold font-mono">3</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-2">Order <strong>MATTERS</strong>, Repetition Allowed</p>
+                            <p class="text-[11px] text-slate-400 mt-1 font-mono">n * n * ... (r times)</p>
+                        </div>
+
+                        <!-- Combination with Repetition -->
+                        <div data-mode="nCr_rep" class="mode-card cursor-pointer p-4 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition relative group">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide group-hover:text-slate-300">Combination + Repetition</div>
+                                    <div class="text-lg font-bold text-white font-mono mt-0.5">(n+r-1)Cr</div>
+                                </div>
+                                <span class="w-6 h-6 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold font-mono">4</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-2">Order <strong>DOESN'T</strong> matter, Repetition Allowed</p>
+                            <p class="text-[11px] text-slate-400 mt-1 font-mono">(n + r - 1)! / [r!(n - 1)!]</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Summary Pill -->
+                <div class="mt-4 p-3 bg-slate-950/80 rounded-xl border border-slate-800/80 flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Current Setup:</span>
+                    <span id="mode-summary-text" class="font-medium text-brand-300">
+                        Select 3 items out of 5 without replacement (Order Matters)
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- FORMULA BREAKDOWN & RELATIONAL COMPARISON PANEL -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Main Result & Live Factorial Expansion -->
+            <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div>
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="calculator" class="w-5 h-5 text-brand-400"></i>
+                            <h2 class="text-base font-bold text-white">Mathematical Step-by-Step Breakdown</h2>
+                        </div>
+                        <!-- Result Pill -->
+                        <div class="flex items-baseline gap-2 bg-slate-950 px-4 py-2 rounded-xl border border-slate-800">
+                            <span class="text-xs text-slate-400 uppercase font-semibold">Total Outcomes =</span>
+                            <span id="result-total-val" class="text-2xl font-extrabold text-brand-400 font-mono">60</span>
+                        </div>
+                    </div>
+
+                    <!-- Step 1: Substituted Formula -->
+                    <div class="space-y-4">
+                        <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                            <div class="text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wide">1. General Formula & Substitution</div>
+                            <div id="math-formula-display" class="font-mono text-slate-200 text-sm sm:text-base overflow-x-auto py-1">
+                                <!-- Dynamic latex-style math formula -->
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Factorial Expansion & Cancellation -->
+                        <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                            <div class="text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wide">2. Factorial Expansion & Cancellation</div>
+                            <div id="math-expansion-display" class="font-mono text-slate-200 text-sm sm:text-base overflow-x-auto py-1">
+                                <!-- Dynamic expansion breakdown -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Simplified Multiplication -->
+                <div class="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Simplified Calculation:</span>
+                    </span>
+                    <span id="math-simplified-display" class="font-mono text-sm font-bold text-slate-200">
+                        5 × 4 × 3 = 60
+                    </span>
+                </div>
+            </div>
+
+            <!-- nPr vs nCr Relationship Card -->
+            <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between bg-gradient-to-b from-slate-900 to-slate-950">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <i data-lucide="git-compare" class="w-5 h-5 text-indigo-400"></i>
+                        <h2 class="text-base font-bold text-white">nPr vs nCr Insight</h2>
+                    </div>
+
+                    <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                        Permutations (<strong class="text-brand-400">nPr</strong>) count distinct orderings. Combinations (<strong class="text-indigo-400">nCr</strong>) treat grouped items as identical regardless of order.
+                    </p>
+
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 font-mono text-xs">
+                        <div class="flex justify-between items-center text-slate-300">
+                            <span>Permutations (nPr):</span>
+                            <span id="rel-npr-val" class="font-bold text-brand-400 text-sm">60</span>
+                        </div>
+                        <div class="flex justify-between items-center text-slate-300">
+                            <span>Redundant Orders (r!):</span>
+                            <span id="rel-rfact-val" class="font-bold text-amber-400 text-sm">3! = 6</span>
+                        </div>
+                        <div class="h-px bg-slate-800"></div>
+                        <div class="flex justify-between items-center text-white font-bold">
+                            <span>Combinations (nCr):</span>
+                            <span id="rel-ncr-val" class="font-bold text-indigo-400 text-sm">60 / 6 = 10</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-3 bg-brand-500/10 border border-brand-500/20 rounded-xl text-xs text-brand-200 leading-normal">
+                    <p id="rel-explanation-text">
+                        💡 Each combination of 3 items can be re-ordered in <strong>6 different ways</strong>. Dividing nPr by 6 collapses them into 1 single combination.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISUAL SAMPLE SPACE EXPLORER -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+            
+            <!-- Explorer Toolbar -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="layout-grid" class="w-5 h-5 text-brand-400"></i>
+                        <h2 class="text-base font-bold text-white">Visual Sample Space Explorer</h2>
+                        <span id="outcome-count-badge" class="ml-2 text-xs font-mono bg-slate-800 text-brand-300 px-2.5 py-0.5 rounded-full border border-slate-700">
+                            Showing 60 outcomes
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Explore every distinct outcome generated. Click any combination item to see all its order arrangements!
+                    </p>
+                </div>
+
+                <!-- Controls: Filter & Search -->
+                <div class="flex items-center gap-3">
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="sample-search" placeholder="Filter items (e.g., A, 1)..." 
+                            class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+
+                    <button id="btn-reset-filter" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Warning cap banner if outcomes exceed render threshold -->
+            <div id="render-cap-warning" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-300 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 flex-shrink-0"></i>
+                    <span>Output is very large! Displaying first <strong id="cap-shown-count">1000</strong> generated items. Formula above remains exact.</span>
+                </div>
+            </div>
+
+            <!-- Items Display Grid -->
+            <div id="sample-space-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 min-h-[220px]">
+                <!-- Dynamic cards populated here -->
+            </div>
+
+            <!-- Pagination Bar -->
+            <div id="pagination-container" class="flex items-center justify-between pt-4 border-t border-slate-800 text-xs">
+                <div class="text-slate-400 font-mono" id="pagination-info">
+                    Page 1 of 1
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-prev-page" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700 transition flex items-center gap-1">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i> Prev
+                    </button>
+                    <span id="page-numbers-span" class="font-mono text-slate-300 px-2">1</span>
+                    <button id="btn-next-page" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700 transition flex items-center gap-1">
+                        Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800 bg-slate-900/50 py-4 mt-8 text-center text-xs text-slate-500">
+        <p>Visual Permutation & Combination Calculator • Interactive STEM Learning Tool</p>
+    </footer>
+
+    <!-- MODAL 1: COMBINATION PERMUTATIONS EXPANDER MODAL -->
+    <div id="expander-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="layers" class="w-5 h-5 text-brand-400"></i>
+                        Arrangement Expansion (<span id="modal-r-fact" class="font-mono text-brand-400">r!</span>)
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        These are all <strong id="modal-perm-count" class="text-amber-400 font-mono">6</strong> unique permutations created by re-ordering this combination.
+                    </p>
+                </div>
+                <button onclick="closeExpanderModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Target Combination Card Banner -->
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between">
+                <span class="text-xs text-slate-400">Base Combination:</span>
+                <div id="modal-base-combination" class="flex items-center gap-2">
+                    <!-- Base items rendered -->
+                </div>
+            </div>
+
+            <!-- Grid of all r! Permutations -->
+            <div id="modal-permutations-grid" class="overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1">
+                <!-- Dynamically rendered -->
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex justify-end">
+                <button onclick="closeExpanderModal()" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-semibold transition">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CONCEPT GUIDE MODAL -->
+    <div id="guide-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-5 h-5 text-brand-400"></i>
+                    <h3 class="text-base font-bold text-white">Permutations vs. Combinations Guide</h3>
+                </div>
+                <button onclick="closeGuideModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto space-y-4 pr-1 text-xs text-slate-300 leading-relaxed">
+                <!-- Permutation Card -->
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-brand-400 text-sm">1. Permutations (nPr) — Order Matters</h4>
+                        <span class="px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 font-mono text-[11px]">n! / (n - r)!</span>
+                    </div>
+                    <p>
+                        Use permutations when the sequence or order of selection changes the result. 
+                        For example, a padlock code <strong>1-2-3</strong> is completely different from <strong>3-2-1</strong> even though they contain the exact same numbers.
+                    </p>
+                </div>
+
+                <!-- Combination Card -->
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-indigo-400 text-sm">2. Combinations (nCr) — Order Doesn't Matter</h4>
+                        <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-[11px]">n! / [r! (n - r)!]</span>
+                    </div>
+                    <p>
+                        Use combinations when you only care about which items are chosen, not their order. 
+                        For example, picking a fruit salad with 🍎 Apple and 🍌 Banana is identical to 🍌 Banana and 🍎 Apple.
+                    </p>
+                </div>
+
+                <!-- Permutation with Repetition -->
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-amber-400 text-sm">3. Permutations with Repetition (n^r)</h4>
+                        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[11px]">n^r</span>
+                    </div>
+                    <p>
+                        Order matters, and you can pick the same item multiple times. Example: A 4-digit PIN lock where numbers can repeat (e.g. <strong>7-7-2-7</strong>).
+                    </p>
+                </div>
+
+                <!-- Combination with Repetition -->
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-emerald-400 text-sm">4. Combinations with Repetition — (n+r-1)Cr</h4>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[11px]">(n+r-1)! / [r! (n-1)!]</span>
+                    </div>
+                    <p>
+                        Order does not matter, but items can be selected repeatedly. Example: Choosing 3 scoops of ice cream from 5 flavors, allowing multiple scoops of the same flavor (e.g. 2x Vanilla + 1x Chocolate).
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex justify-end">
+                <button onclick="closeGuideModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition">
+                    Got it!
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- APP LOGIC JAVASCRIPT -->
+    <script>
+        // State Management
+        const state = {
+            n: 5,
+            r: 3,
+            mode: 'nPr', // 'nPr', 'nCr', 'nPr_rep', 'nCr_rep'
+            theme: 'balls', // 'balls', 'letters', 'cards', 'emojis'
+            searchQuery: '',
+            currentPage: 1,
+            pageSize: 24,
+            maxRenderLimit: 1000
+        };
+
+        // Pre-defined Themes Item Data
+        const THEME_DATA = {
+            balls: [
+                { label: '1', bg: 'bg-red-500', text: 'text-white', border: 'border-red-400', shadow: 'shadow-red-500/30' },
+                { label: '2', bg: 'bg-blue-500', text: 'text-white', border: 'border-blue-400', shadow: 'shadow-blue-500/30' },
+                { label: '3', bg: 'bg-emerald-500', text: 'text-white', border: 'border-emerald-400', shadow: 'shadow-emerald-500/30' },
+                { label: '4', bg: 'bg-amber-500', text: 'text-white', border: 'border-amber-400', shadow: 'shadow-amber-500/30' },
+                { label: '5', bg: 'bg-purple-500', text: 'text-white', border: 'border-purple-400', shadow: 'shadow-purple-500/30' },
+                { label: '6', bg: 'bg-pink-500', text: 'text-white', border: 'border-pink-400', shadow: 'shadow-pink-500/30' },
+                { label: '7', bg: 'bg-teal-500', text: 'text-white', border: 'border-teal-400', shadow: 'shadow-teal-500/30' },
+                { label: '8', bg: 'bg-indigo-500', text: 'text-white', border: 'border-indigo-400', shadow: 'shadow-indigo-500/30' },
+                { label: '9', bg: 'bg-lime-500', text: 'text-slate-900', border: 'border-lime-400', shadow: 'shadow-lime-500/30' },
+                { label: '10', bg: 'bg-orange-500', text: 'text-white', border: 'border-orange-400', shadow: 'shadow-orange-500/30' }
+            ],
+            letters: [
+                { label: 'A', bg: 'bg-amber-500/20', text: 'text-amber-300', border: 'border-amber-500/50' },
+                { label: 'B', bg: 'bg-cyan-500/20', text: 'text-cyan-300', border: 'border-cyan-500/50' },
+                { label: 'C', bg: 'bg-rose-500/20', text: 'text-rose-300', border: 'border-rose-500/50' },
+                { label: 'D', bg: 'bg-emerald-500/20', text: 'text-emerald-300', border: 'border-emerald-500/50' },
+                { label: 'E', bg: 'bg-violet-500/20', text: 'text-violet-300', border: 'border-violet-500/50' },
+                { label: 'F', bg: 'bg-fuchsia-500/20', text: 'text-fuchsia-300', border: 'border-fuchsia-500/50' },
+                { label: 'G', bg: 'bg-sky-500/20', text: 'text-sky-300', border: 'border-sky-500/50' },
+                { label: 'H', bg: 'bg-orange-500/20', text: 'text-orange-300', border: 'border-orange-500/50' },
+                { label: 'I', bg: 'bg-teal-500/20', text: 'text-teal-300', border: 'border-teal-500/50' },
+                { label: 'J', bg: 'bg-indigo-500/20', text: 'text-indigo-300', border: 'border-indigo-500/50' }
+            ],
+            cards: [
+                { label: '♠ A', bg: 'bg-slate-100', text: 'text-slate-900', border: 'border-slate-300' },
+                { label: '♥ K', bg: 'bg-slate-100', text: 'text-red-600', border: 'border-slate-300' },
+                { label: '♦ Q', bg: 'bg-slate-100', text: 'text-red-600', border: 'border-slate-300' },
+                { label: '♣ J', bg: 'bg-slate-100', text: 'text-slate-900', border: 'border-slate-300' },
+                { label: '♠ 10', bg: 'bg-slate-100', text: 'text-slate-900', border: 'border-slate-300' },
+                { label: '♥ 9', bg: 'bg-slate-100', text: 'text-red-600', border: 'border-slate-300' },
+                { label: '♦ 8', bg: 'bg-slate-100', text: 'text-red-600', border: 'border-slate-300' },
+                { label: '♣ 7', bg: 'bg-slate-100', text: 'text-slate-900', border: 'border-slate-300' },
+                { label: '♠ 6', bg: 'bg-slate-100', text: 'text-slate-900', border: 'border-slate-300' },
+                { label: '♥ 5', bg: 'bg-slate-100', text: 'text-red-600', border: 'border-slate-300' }
+            ],
+            emojis: [
+                { label: '🍎', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🍌', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🍇', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🍊', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🍓', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🥝', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🍍', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🍑', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🍒', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' },
+                { label: '🥭', bg: 'bg-slate-800', text: 'text-white', border: 'border-slate-700' }
+            ]
+        };
+
+        // Cache DOM elements
+        const DOM = {
+            inputNRange: document.getElementById('input-n-range'),
+            inputNNum: document.getElementById('input-n-num'),
+            inputRRange: document.getElementById('input-r-range'),
+            inputRNum: document.getElementById('input-r-num'),
+            rRangeMaxLabel: document.getElementById('r-range-max-label'),
+            themeSelector: document.getElementById('theme-selector'),
+            modeSelector: document.getElementById('mode-selector'),
+            orderBadge: document.getElementById('order-badge'),
+            modeSummaryText: document.getElementById('mode-summary-text'),
+            
+            // Math displays
+            resultTotalVal: document.getElementById('result-total-val'),
+            mathFormulaDisplay: document.getElementById('math-formula-display'),
+            mathExpansionDisplay: document.getElementById('math-expansion-display'),
+            mathSimplifiedDisplay: document.getElementById('math-simplified-display'),
+            
+            // Relational display
+            relNprVal: document.getElementById('rel-npr-val'),
+            relRfactVal: document.getElementById('rel-rfact-val'),
+            relNcrVal: document.getElementById('rel-ncr-val'),
+            relExplanationText: document.getElementById('rel-explanation-text'),
+
+            // Explorer & Sample Grid
+            outcomeCountBadge: document.getElementById('outcome-count-badge'),
+            sampleSearch: document.getElementById('sample-search'),
+            btnResetFilter: document.getElementById('btn-reset-filter'),
+            renderCapWarning: document.getElementById('render-cap-warning'),
+            capShownCount: document.getElementById('cap-shown-count'),
+            sampleSpaceGrid: document.getElementById('sample-space-grid'),
+            paginationInfo: document.getElementById('pagination-info'),
+            pageNumbersSpan: document.getElementById('page-numbers-span'),
+            btnPrevPage: document.getElementById('btn-prev-page'),
+            btnNextPage: document.getElementById('btn-next-page'),
+
+            // Modals
+            expanderModal: document.getElementById('expander-modal'),
+            modalRFact: document.getElementById('modal-r-fact'),
+            modalPermCount: document.getElementById('modal-perm-count'),
+            modalBaseCombination: document.getElementById('modal-base-combination'),
+            modalPermutationsGrid: document.getElementById('modal-permutations-grid'),
+            guideModal: document.getElementById('guide-modal')
+        };
+
+        // Math Utility Functions
+        function factorial(num) {
+            if (num <= 1) return 1n;
+            let result = 1n;
+            for (let i = 2n; i <= BigInt(num); i++) {
+                result *= i;
+            }
+            return result;
+        }
+
+        function calculateNPr(n, r) {
+            if (r < 0 || r > n) return 0n;
+            return factorial(n) / factorial(n - r);
+        }
+
+        function calculateNCr(n, r) {
+            if (r < 0 || r > n) return 0n;
+            return factorial(n) / (factorial(r) * factorial(n - r));
+        }
+
+        function calculateNPrRep(n, r) {
+            if (n <= 0) return 0n;
+            return BigInt(Math.pow(n, r));
+        }
+
+        function calculateNCrRep(n, r) {
+            if (n <= 0) return 0n;
+            return calculateNCr(n + r - 1, r);
+        }
+
+        // Generate Sample Space Items
+        function getAvailableItems(n, theme) {
+            const pool = THEME_DATA[theme] || THEME_DATA.balls;
+            return pool.slice(0, n);
+        }
+
+        // Generator Functions
+        function generatePermutations(items, r) {
+            const results = [];
+            const maxLimit = state.maxRenderLimit;
+
+            function backtrack(currentPath, usedIndices) {
+                if (results.length >= maxLimit) return;
+                if (currentPath.length === r) {
+                    results.push([...currentPath]);
+                    return;
+                }
+                for (let i = 0; i < items.length; i++) {
+                    if (!usedIndices.has(i)) {
+                        usedIndices.add(i);
+                        currentPath.push(items[i]);
+                        backtrack(currentPath, usedIndices);
+                        currentPath.pop();
+                        usedIndices.delete(i);
+                    }
+                }
+            }
+            backtrack([], new Set());
+            return results;
+        }
+
+        function generateCombinations(items, r) {
+            const results = [];
+            const maxLimit = state.maxRenderLimit;
+
+            function backtrack(startIdx, currentPath) {
+                if (results.length >= maxLimit) return;
+                if (currentPath.length === r) {
+                    results.push([...currentPath]);
+                    return;
+                }
+                for (let i = startIdx; i < items.length; i++) {
+                    currentPath.push(items[i]);
+                    backtrack(i + 1, currentPath);
+                    currentPath.pop();
+                }
+            }
+            backtrack(0, []);
+            return results;
+        }
+
+        function generatePermutationsWithRepetition(items, r) {
+            const results = [];
+            const maxLimit = state.maxRenderLimit;
+
+            function backtrack(currentPath) {
+                if (results.length >= maxLimit) return;
+                if (currentPath.length === r) {
+                    results.push([...currentPath]);
+                    return;
+                }
+                for (let i = 0; i < items.length; i++) {
+                    currentPath.push(items[i]);
+                    backtrack(currentPath);
+                    currentPath.pop();
+                }
+            }
+            backtrack([]);
+            return results;
+        }
+
+        function generateCombinationsWithRepetition(items, r) {
+            const results = [];
+            const maxLimit = state.maxRenderLimit;
+
+            function backtrack(startIdx, currentPath) {
+                if (results.length >= maxLimit) return;
+                if (currentPath.length === r) {
+                    results.push([...currentPath]);
+                    return;
+                }
+                for (let i = startIdx; i < items.length; i++) {
+                    currentPath.push(items[i]);
+                    backtrack(i, currentPath);
+                    currentPath.pop();
+                }
+            }
+            backtrack(0, []);
+            return results;
+        }
+
+        // Render Single Item Badge
+        function renderItemBadge(item) {
+            if (state.theme === 'balls') {
+                return `
+                    <span class="w-7 h-7 rounded-full ${item.bg} ${item.text} ${item.border} ${item.shadow} border flex items-center justify-center font-bold text-xs shadow-md">
+                        ${item.label}
+                    </span>
+                `;
+            } else if (state.theme === 'letters') {
+                return `
+                    <span class="px-2 py-1 rounded-lg ${item.bg} ${item.text} ${item.border} border font-mono font-bold text-xs">
+                        ${item.label}
+                    </span>
+                `;
+            } else if (state.theme === 'cards') {
+                return `
+                    <span class="px-2 py-1 rounded-md ${item.bg} ${item.text} ${item.border} border font-bold text-xs shadow-sm font-mono">
+                        ${item.label}
+                    </span>
+                `;
+            } else {
+                return `
+                    <span class="text-xl inline-block hover:scale-110 transition-transform">
+                        ${item.label}
+                    </span>
+                `;
+            }
+        }
+
+        // MAIN UPDATE CONTROLLER
+        function updateAll() {
+            const n = state.n;
+            const r = state.r;
+            const mode = state.mode;
+
+            // Sync R bounds for non-repetition modes
+            if (mode === 'nPr' || mode === 'nCr') {
+                DOM.inputRRange.max = n;
+                DOM.inputRNum.max = n;
+                DOM.rRangeMaxLabel.textContent = `r = ${n}`;
+                if (r > n) {
+                    state.r = n;
+                    DOM.inputRRange.value = n;
+                    DOM.inputRNum.value = n;
+                }
+            } else {
+                // With repetition, r can exceed n (cap at 8 for layout elegance)
+                DOM.inputRRange.max = 8;
+                DOM.inputRNum.max = 8;
+                DOM.rRangeMaxLabel.textContent = `r = 8`;
+            }
+
+            // Calculate total result count
+            let totalCount = 0n;
+            if (mode === 'nPr') totalCount = calculateNPr(n, r);
+            else if (mode === 'nCr') totalCount = calculateNCr(n, r);
+            else if (mode === 'nPr_rep') totalCount = calculateNPrRep(n, r);
+            else if (mode === 'nCr_rep') totalCount = calculateNCrRep(n, r);
+
+            DOM.resultTotalVal.textContent = totalCount.toLocaleString();
+
+            // Update Math Step Breakdown
+            updateMathBreakdown(n, r, mode, totalCount);
+
+            // Update nPr vs nCr Relational Card
+            updateRelationalCard(n, r);
+
+            // Generate Sample Outcomes List
+            updateSampleSpace();
+
+            // Refresh Icons
+            lucide.createIcons();
+        }
+
+        // Step-by-Step Math Rendering
+        function updateMathBreakdown(n, r, mode, totalCount) {
+            let formulaHTML = '';
+            let expansionHTML = '';
+            let simplifiedHTML = '';
+
+            if (mode === 'nPr') {
+                formulaHTML = `P(${n}, ${r}) = \\frac{${n}!}{(${n} - ${r})!} = \\frac{${n}!}{${n - r}!}`;
+                
+                // Expansion display
+                let numArr = [];
+                for (let i = n; i >= 1; i--) numArr.push(i);
+
+                let denArr = [];
+                for (let i = n - r; i >= 1; i--) denArr.push(i);
+
+                let numCanceled = numArr.map(val => {
+                    return val <= (n - r) ? `<span class="cancel-strike text-red-400">${val}</span>` : `<span class="text-emerald-400 font-bold">${val}</span>`;
+                }).join(' × ');
+
+                let denCanceled = denArr.map(val => `<span class="cancel-strike text-red-400">${val}</span>`).join(' × ') || '1';
+
+                expansionHTML = `\\frac{${numCanceled}}{${denCanceled}}`;
+
+                let multArr = [];
+                for (let i = n; i > n - r; i--) multArr.push(i);
+                simplifiedHTML = multArr.length > 0 ? `${multArr.join(' × ')} = ${totalCount}` : `1`;
+
+            } else if (mode === 'nCr') {
+                formulaHTML = `C(${n}, ${r}) = \\frac{${n}!}{${r}! × (${n} - ${r})!} = \\frac{${n}!}{${r}! × ${n - r}!}`;
+
+                let nPrVal = calculateNPr(n, r);
+                let rFact = factorial(r);
+
+                expansionHTML = `\\frac{P(${n}, ${r})}{${r}!} = \\frac{${nPrVal}}{${rFact}}`;
+                simplifiedHTML = `${nPrVal} ÷ ${rFact} = ${totalCount}`;
+
+            } else if (mode === 'nPr_rep') {
+                formulaHTML = `P_{rep}(${n}, ${r}) = ${n}^{${r}}`;
+                
+                let termArr = Array(r).fill(n);
+                expansionHTML = termArr.join(' × ');
+                simplifiedHTML = `${n}^${r} = ${totalCount}`;
+
+            } else if (mode === 'nCr_rep') {
+                let nPrime = n + r - 1;
+                formulaHTML = `C_{rep}(${n}, ${r}) = \\binom{${n} + ${r} - 1}{${r}} = \\binom{${nPrime}}{${r}} = \\frac{${nPrime}!}{${r}! (${nPrime} - ${r})!}`;
+                
+                let nPrimePr = calculateNPr(nPrime, r);
+                let rFact = factorial(r);
+                expansionHTML = `\\frac{P(${nPrime}, ${r})}{${r}!} = \\frac{${nPrimePr}}{${rFact}}`;
+                simplifiedHTML = `${nPrimePr} ÷ ${rFact} = ${totalCount}`;
+            }
+
+            DOM.mathFormulaDisplay.innerHTML = formulaHTML;
+            DOM.mathExpansionDisplay.innerHTML = expansionHTML;
+            DOM.mathSimplifiedDisplay.innerHTML = simplifiedHTML;
+        }
+
+        // Relational Card Update
+        function updateRelationalCard(n, r) {
+            const nPr = calculateNPr(n, r);
+            const nCr = calculateNCr(n, r);
+            const rFact = factorial(r);
+
+            DOM.relNprVal.textContent = nPr.toLocaleString();
+            DOM.relRfactVal.textContent = `${r}! = ${rFact}`;
+            DOM.relNcrVal.textContent = `${nPr.toLocaleString()} ÷ ${rFact} = ${nCr.toLocaleString()}`;
+
+            DOM.relExplanationText.innerHTML = `
+                💡 Every single combination of <strong>${r}</strong> items can be arranged in <strong>${rFact}</strong> distinct orders. 
+                Dividing <strong>nPr (${nPr})</strong> by <strong>${r}! (${rFact})</strong> eliminates these redundant orderings to get <strong>nCr (${nCr})</strong>.
+            `;
+        }
+
+        // Sample Space Explorer Generator
+        function updateSampleSpace() {
+            const itemsPool = getAvailableItems(state.n, state.theme);
+            let outcomes = [];
+
+            if (state.mode === 'nPr') {
+                outcomes = generatePermutations(itemsPool, state.r);
+            } else if (state.mode === 'nCr') {
+                outcomes = generateCombinations(itemsPool, state.r);
+            } else if (state.mode === 'nPr_rep') {
+                outcomes = generatePermutationsWithRepetition(itemsPool, state.r);
+            } else if (state.mode === 'nCr_rep') {
+                outcomes = generateCombinationsWithRepetition(itemsPool, state.r);
+            }
+
+            // Apply Search Filter if any
+            let filteredOutcomes = outcomes;
+            if (state.searchQuery.trim() !== '') {
+                const query = state.searchQuery.toLowerCase().trim();
+                filteredOutcomes = outcomes.filter(group => {
+                    return group.some(item => item.label.toLowerCase().includes(query));
+                });
+            }
+
+            // Cap warning check
+            if (outcomes.length >= state.maxRenderLimit) {
+                DOM.renderCapWarning.classList.remove('hidden');
+                DOM.capShownCount.textContent = state.maxRenderLimit.toLocaleString();
+            } else {
+                DOM.renderCapWarning.classList.add('hidden');
+            }
+
+            DOM.outcomeCountBadge.textContent = `Showing ${filteredOutcomes.length.toLocaleString()} outcomes`;
+
+            // Pagination Logic
+            const totalPages = Math.max(1, Math.ceil(filteredOutcomes.length / state.pageSize));
+            if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+            const startIndex = (state.currentPage - 1) * state.pageSize;
+            const pageItems = filteredOutcomes.slice(startIndex, startIndex + state.pageSize);
+
+            // Render Cards
+            DOM.sampleSpaceGrid.innerHTML = '';
+            if (pageItems.length === 0) {
+                DOM.sampleSpaceGrid.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-slate-500 text-xs">
+                        No outcomes match your search query "${state.searchQuery}".
+                    </div>
+                `;
+            } else {
+                pageItems.forEach((group, idx) => {
+                    const globalIdx = startIndex + idx + 1;
+                    const card = document.createElement('div');
+                    card.className = "item-card bg-slate-950 p-3 rounded-xl border border-slate-800 hover:border-slate-700 flex items-center justify-between shadow-md group relative";
+                    
+                    let itemsBadgesHTML = group.map(item => renderItemBadge(item)).join(' ');
+
+                    let expandBtnHTML = '';
+                    if (state.mode === 'nCr' && state.r > 0) {
+                        expandBtnHTML = `
+                            <button onclick="openExpanderModal(${globalIdx - 1})" 
+                                title="Click to view all r! permutations of this combination"
+                                class="text-[10px] font-medium bg-brand-500/10 hover:bg-brand-500/20 text-brand-300 px-2 py-1 rounded-lg border border-brand-500/30 transition flex items-center gap-1">
+                                <span>${factorial(state.r)}! arrangements</span>
+                                <i data-lucide="maximize-2" class="w-3 h-3"></i>
+                            </button>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-mono font-bold text-slate-500 w-6">#${globalIdx}</span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${itemsBadgesHTML}
+                            </div>
+                        </div>
+                        ${expandBtnHTML}
+                    `;
+                    DOM.sampleSpaceGrid.appendChild(card);
+                });
+            }
+
+            // Update Pagination UI Controls
+            DOM.paginationInfo.textContent = `Page ${state.currentPage} of ${totalPages}`;
+            DOM.pageNumbersSpan.textContent = state.currentPage;
+            DOM.btnPrevPage.disabled = state.currentPage <= 1;
+            DOM.btnNextPage.disabled = state.currentPage >= totalPages;
+        }
+
+        // Combination Expander Modal Handler
+        window.openExpanderModal = function(combinationIndex) {
+            const itemsPool = getAvailableItems(state.n, state.theme);
+            const combinations = generateCombinations(itemsPool, state.r);
+            const targetCombination = combinations[combinationIndex];
+
+            if (!targetCombination) return;
+
+            const rFactVal = factorial(state.r);
+            DOM.modalRFact.textContent = `${state.r}!`;
+            DOM.modalPermCount.textContent = rFactVal.toString();
+
+            // Render base combination header
+            DOM.modalBaseCombination.innerHTML = targetCombination.map(item => renderItemBadge(item)).join(' ');
+
+            // Generate all permutations of this specific combination
+            const arrangements = generatePermutations(targetCombination, state.r);
+
+            DOM.modalPermutationsGrid.innerHTML = '';
+            arrangements.forEach((arr, idx) => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between";
+                
+                const badges = arr.map(item => renderItemBadge(item)).join(' ');
+                card.innerHTML = `
+                    <span class="text-[10px] font-mono text-slate-500">Order ${idx + 1}</span>
+                    <div class="flex items-center gap-1.5">
+                        ${badges}
+                    </div>
+                `;
+                DOM.modalPermutationsGrid.appendChild(card);
+            });
+
+            DOM.expanderModal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeExpanderModal = function() {
+            DOM.expanderModal.classList.add('hidden');
+        };
+
+        window.openGuideModal = function() {
+            DOM.guideModal.classList.remove('hidden');
+        };
+
+        window.closeGuideModal = function() {
+            DOM.guideModal.classList.add('hidden');
+        };
+
+        // EVENT LISTENERS SETUP
+        function setupEventListeners() {
+            // N Input Handlers
+            DOM.inputNRange.addEventListener('input', (e) => {
+                state.n = parseInt(e.target.value);
+                DOM.inputNNum.value = state.n;
+                state.currentPage = 1;
+                updateAll();
+            });
+            DOM.inputNNum.addEventListener('change', (e) => {
+                let val = Math.max(1, Math.min(10, parseInt(e.target.value) || 1));
+                state.n = val;
+                DOM.inputNNum.value = val;
+                DOM.inputNRange.value = val;
+                state.currentPage = 1;
+                updateAll();
+            });
+
+            // R Input Handlers
+            DOM.inputRRange.addEventListener('input', (e) => {
+                state.r = parseInt(e.target.value);
+                DOM.inputRNum.value = state.r;
+                state.currentPage = 1;
+                updateAll();
+            });
+            DOM.inputRNum.addEventListener('change', (e) => {
+                let maxR = (state.mode === 'nPr' || state.mode === 'nCr') ? state.n : 8;
+                let val = Math.max(0, Math.min(maxR, parseInt(e.target.value) || 0));
+                state.r = val;
+                DOM.inputRNum.value = val;
+                DOM.inputRRange.value = val;
+                state.currentPage = 1;
+                updateAll();
+            });
+
+            // Theme Buttons
+            DOM.themeSelector.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    DOM.themeSelector.querySelectorAll('.theme-btn').forEach(b => {
+                        b.classList.remove('active', 'border-brand-500/50', 'bg-brand-500/10', 'text-slate-200');
+                        b.classList.add('border-slate-800', 'bg-slate-950/40', 'text-slate-400');
+                    });
+                    btn.classList.add('active', 'border-brand-500/50', 'bg-brand-500/10', 'text-slate-200');
+                    btn.classList.remove('border-slate-800', 'bg-slate-950/40', 'text-slate-400');
+                    
+                    state.theme = btn.dataset.theme;
+                    updateAll();
+                });
+            });
+
+            // Mode Cards
+            DOM.modeSelector.querySelectorAll('.mode-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    DOM.modeSelector.querySelectorAll('.mode-card').forEach(c => {
+                        c.classList.remove('border-brand-500/80', 'bg-brand-500/10');
+                        c.classList.add('border-slate-800', 'bg-slate-950/60');
+                    });
+                    card.classList.add('border-brand-500/80', 'bg-brand-500/10');
+                    card.classList.remove('border-slate-800', 'bg-slate-950/60');
+
+                    state.mode = card.dataset.mode;
+                    state.currentPage = 1;
+
+                    // Update Badge & Summary Text
+                    if (state.mode === 'nPr') {
+                        DOM.orderBadge.textContent = "Order Matters";
+                        DOM.orderBadge.className = "text-xs px-2.5 py-1 rounded-full font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+                        DOM.modeSummaryText.textContent = `Select ${state.r} items out of ${state.n} without repetition (Order Matters)`;
+                    } else if (state.mode === 'nCr') {
+                        DOM.orderBadge.textContent = "Order Doesn't Matter";
+                        DOM.orderBadge.className = "text-xs px-2.5 py-1 rounded-full font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/30";
+                        DOM.modeSummaryText.textContent = `Select ${state.r} items out of ${state.n} without repetition (Order Doesn't Matter)`;
+                    } else if (state.mode === 'nPr_rep') {
+                        DOM.orderBadge.textContent = "Order Matters + Repetition";
+                        DOM.orderBadge.className = "text-xs px-2.5 py-1 rounded-full font-medium bg-amber-500/10 text-amber-400 border border-amber-500/30";
+                        DOM.modeSummaryText.textContent = `Select ${state.r} items out of ${state.n} with repetition allowed (Order Matters)`;
+                    } else if (state.mode === 'nCr_rep') {
+                        DOM.orderBadge.textContent = "Order Doesn't Matter + Repetition";
+                        DOM.orderBadge.className = "text-xs px-2.5 py-1 rounded-full font-medium bg-purple-500/10 text-purple-400 border border-purple-500/30";
+                        DOM.modeSummaryText.textContent = `Select ${state.r} items out of ${state.n} with repetition allowed (Order Doesn't Matter)`;
+                    }
+
+                    updateAll();
+                });
+            });
+
+            // Search Input
+            DOM.sampleSearch.addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                state.currentPage = 1;
+                updateSampleSpace();
+            });
+
+            DOM.btnResetFilter.addEventListener('click', () => {
+                DOM.sampleSearch.value = '';
+                state.searchQuery = '';
+                state.currentPage = 1;
+                updateSampleSpace();
+            });
+
+            // Pagination Buttons
+            DOM.btnPrevPage.addEventListener('click', () => {
+                if (state.currentPage > 1) {
+                    state.currentPage--;
+                    updateSampleSpace();
+                }
+            });
+
+            DOM.btnNextPage.addEventListener('click', () => {
+                state.currentPage++;
+                updateSampleSpace();
+            });
+        }
+
+        // INITIALIZATION
+        window.addEventListener('DOMContentLoaded', () => {
+            setupEventListeners();
+            updateAll();
+        });
+    </script>
+</body>
+</html>
